@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "1.0.0",
+  "name": "quant-dev",
+  "wave": "W1",
+  "role": "Independent Developer Empire: QuantGit (GitHub + Hugging Face + OpenCode + OpenHands wired to QuantRouter & QuantCloud) + QuantStore Marketplace",
+  "domains": [
+    "git.quantrinity.in",
+    "store.quantrinity.in"
+  ],
+  "ports": {
+    "gitWeb": 3003,
+    "gitApi": 4230,
+    "storeApi": 4231
+  },
+  "databases": [
+    "quant_git",
+    "quant_store"
+  ],
+  "natsPrefix": "quant.dev",
+  "mcpEndpoint": "/mcp",
+  "upstreams": [
+    {
+      "repo": "OpenCSG/csghub",
+      "license": "Apache-2.0",
+      "pattern": "soft-fork"
+    },
+    {
+      "repo": "go-gitea/gitea",
+      "license": "MIT",
+      "pattern": "soft-fork"
+    },
+    {
+      "repo": "anomalyco/opencode",
+      "license": "MIT",
+      "pattern": "hard-ui-fork"
+    },
+    {
+      "repo": "OpenHands/OpenHands",
+      "license": "MIT",
+      "pattern": "soft-fork"
+    },
+    {
+      "repo": "cline/cline",
+      "license": "Apache-2.0",
+      "pattern": "pinned-crate"
+    },
+    {
+      "repo": "aaif-goose/goose",
+      "license": "Apache-2.0",
+      "pattern": "pinned-crate"
+    }
+  ]
+}

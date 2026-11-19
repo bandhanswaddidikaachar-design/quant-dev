@@ -1,0 +1,11 @@
+THIRD-PARTY SOFTWARE NOTICES AND INFORMATION — quant-dev
+================================================================
+This repository adheres strictly to QuantOS Permissive License Policy.
+All upstream open-source copyrights and licenses are preserved below:
+
+- OpenCSG/csghub (Apache-2.0) [integration: soft-fork]
+- go-gitea/gitea (MIT) [integration: soft-fork]
+- anomalyco/opencode (MIT) [integration: hard-ui-fork]
+- OpenHands/OpenHands (MIT) [integration: soft-fork]
+- cline/cline (Apache-2.0) [integration: pinned-crate]
+- aaif-goose/goose (Apache-2.0) [integration: pinned-crate]
