@@ -44,6 +44,7 @@ import {
   type PublishListingInput,
   type StoreListingKind,
 } from './quant-store.js';
+import { renderQuantDevHtml } from './quant-dev-ui.js';
 
 export interface QuantDevMcpToolDescriptor {
   readonly name: 'git_search_repos' | 'git_dispatch_agent' | 'git_merge_pr';
@@ -326,6 +327,19 @@ export function createQuantDevServer(deps: QuantDevServerDeps = {}): QuantDevSer
     const pathname = parsedUrl.pathname;
 
     try {
+      // GET / — Standalone QuantGit & QuantStore Luxury Obsidian Web UI
+      if ((method === 'GET' || method === 'HEAD') && (pathname === '/' || pathname === '')) {
+        const html = renderQuantDevHtml();
+        res.writeHead(200, {
+          'content-type': 'text/html; charset=utf-8',
+          'cache-control': 'no-store',
+          'x-powered-by': 'QuantDev/3.0',
+        });
+        if (method === 'HEAD') res.end();
+        else { res.write(html); res.end(); }
+        return;
+      }
+
       // GET /health
       if (method === 'GET' && pathname === '/health') {
         const gitStats = gitHub.getStats();
@@ -590,6 +604,12 @@ export function createQuantDevServer(deps: QuantDevServerDeps = {}): QuantDevSer
         const name = decodeURIComponent(hfGetMatch[2] ?? '');
         const modelInfo = gitHub.getHfModelInfo(owner, name);
         sendJson(res, 200, modelInfo);
+        return;
+      }
+
+      // GET /v1/agents/runs
+      if (method === 'GET' && pathname === '/v1/agents/runs') {
+        sendJson(res, 200, { runs: agentOrchestrator.listRuns() });
         return;
       }
 
