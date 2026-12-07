@@ -172,13 +172,19 @@ async function fixtureRepo(page, s) {
       for (const u of extra.filter(u => new URL(u).origin === BASE)) await shoot(ctxs, 'url-' + slug(u), u, true);
       for (const c of Object.values(ctxs)) await c.close();
       // The fixture must stay private. The instance requires sign-in for every page, so a
-      // logged-out redirect alone proves nothing; read the repo's private flag with the
-      // signed-in session as well.
+      // logged-out redirect alone proves nothing. The API refuses cookie sessions (403), so
+      // read the "private" checkbox on the repo settings form instead (never screenshotted).
       if (repo) {
-        const api = await loginCtx.request.get(`${BASE}/api/v1/repos/${s.username}/${FIXTURE}`).catch(() => null);
-        const meta = api && api.ok() ? await api.json().catch(() => null) : null;
-        if (meta && meta.private === true) console.log('PASS fixture repo private flag is set');
-        else { errors++; console.log(`FAIL fixture repo private flag not confirmed (api ${api ? api.status() : 'error'} private=${meta ? meta.private : '?'})`); }
+        let priv = null;
+        try {
+          await page.goto(`${repo}/settings`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+          priv = await page.evaluate(() => {
+            const cb = document.querySelector('form input[name="private"][type="checkbox"]');
+            return cb ? cb.checked : null;
+          });
+        } catch (e) { priv = null; }
+        if (priv === true) console.log('PASS fixture repo private flag is set');
+        else { errors++; console.log(`FAIL fixture repo private flag not confirmed (private=${priv})`); }
       }
       if (repo) {
         const anon = await browser.newContext();
