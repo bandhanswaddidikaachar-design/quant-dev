@@ -14,7 +14,8 @@ const { BASE, creds, signIn, pathOf } = require('./qg_common');
 let failed = false;
 function step(name, ok, detail) {
   console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`);
-  if (!ok) failed = true;
+  // Set the exit code here too: an early return below skips the summary at the end.
+  if (!ok) { failed = true; process.exitCode = 1; }
   return ok;
 }
 

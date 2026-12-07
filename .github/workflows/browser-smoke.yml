@@ -57,8 +57,11 @@ jobs:
           # package-lock.json pins playwright + playwright-core by sha512.
           npm ci --no-audit --no-fund --ignore-scripts
           ./node_modules/.bin/playwright install --with-deps --only-shell chromium
+      # Step timeouts keep a hung browser from eating the job budget that the
+      # passkey cleanup step needs.
       - name: Screenshots (375x812 mobile + 1440x900)
         if: env.RUN_SHOTS == 'true'
+        timeout-minutes: 8
         env:
           SHOT_URLS: ${{ inputs.urls }}
           QG_SMOKE_USERNAME: ${{ secrets.QG_SMOKE_USERNAME }}
@@ -75,6 +78,7 @@ jobs:
           if-no-files-found: warn
       - name: Passkey smoke (CDP virtual authenticator)
         if: (success() || failure()) && env.RUN_PASSKEY == 'true'
+        timeout-minutes: 5
         env:
           QG_SMOKE_USERNAME: ${{ secrets.QG_SMOKE_USERNAME }}
           QG_SMOKE_PASSWORD: ${{ secrets.QG_SMOKE_PASSWORD }}
@@ -82,6 +86,7 @@ jobs:
         run: node qg_passkey_test.js
       - name: Delete smoke passkeys
         if: always() && env.RUN_PASSKEY == 'true'
+        timeout-minutes: 3
         env:
           QG_SMOKE_USERNAME: ${{ secrets.QG_SMOKE_USERNAME }}
           QG_SMOKE_PASSWORD: ${{ secrets.QG_SMOKE_PASSWORD }}

@@ -182,7 +182,7 @@ async function fixtureRepo(page, s) {
           await page.goto(`${repo}/settings`, { waitUntil: 'domcontentloaded', timeout: 30000 });
           at = pathOf(page);
           form = await page.evaluate(() => {
-            const cb = document.querySelector('input[name="private"]');
+            const cb = document.querySelector('input[type="checkbox"][name="private"]');
             return cb ? cb.checked : null;
           });
           await page.goto(repo, { waitUntil: 'domcontentloaded', timeout: 30000 });
@@ -190,8 +190,10 @@ async function fixtureRepo(page, s) {
             .some(el => /^\s*private\s*$/i.test(el.textContent)));
         } catch (e) { /* reported below as unconfirmed */ }
         const detail = `settings=${at} checkbox=${form} header_label=${label}`;
-        if (form === false) { errors++; console.log(`FAIL fixture repo is public (${detail}); make it private`); }
-        else if (form === true || label === true) console.log(`PASS fixture repo private (${detail})`);
+        // The header label is Gitea's own rendering of IsPrivate, so it wins over the checkbox.
+        if (label === true) console.log(`PASS fixture repo private (${detail})`);
+        else if (form === false) { errors++; console.log(`FAIL fixture repo is public (${detail}); make it private`); }
+        else if (form === true) console.log(`PASS fixture repo private (${detail})`);
         else {
           console.log(`WARN fixture repo privacy not confirmed (${detail})`);
           if (IN_CI) console.log(`::warning title=fixture privacy::not confirmed (${detail})`);
