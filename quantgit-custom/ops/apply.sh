@@ -20,6 +20,12 @@ tar -xzf "$BUNDLE" -C "$STAGE"
 find "$STAGE/ops" "$STAGE/conf" -type f -exec sed -i 's/\r$//' {} +
 
 python3 "$STAGE/ops/ini_merge.py" "$INI" "$STAGE/conf/app.ini.fragment" "$STAGE/app.ini.new"
+# custom/options/locale and the base/ and home.tmpl overrides are full copies of the
+# Gitea 28.4.0 files. A different binary would get stale strings and templates.
+if [ -d "$STAGE/custom/options/locale" ] || [ -d "$STAGE/custom/templates/base" ]; then
+  gitea --version 2>/dev/null | grep -q ' 28\.4\.0 ' \
+    || { echo "overrides target Gitea 28.4.0; installed: $(gitea --version 2>/dev/null)"; exit 1; }
+fi
 if [ -f "$STAGE/conf/Caddyfile" ]; then
   caddy validate --config "$STAGE/conf/Caddyfile" --adapter caddyfile >/dev/null 2>&1 \
     || { echo "Caddyfile does not validate"; exit 1; }
@@ -111,6 +117,17 @@ echo "login=$code css=$css"
 [ "$css" = "200" ] || rollback
 grep -q 'qg-auth' <<<"$page" || { echo "custom sign-in template not active"; rollback; }
 grep -q 'signin-passkey' <<<"$page" || { echo "passkey link missing"; rollback; }
+# Branding: QuantGit theme active, no upstream Gitea footer, help links or marketing copy.
+home=$(curl -s -m 10 http://127.0.0.1:3000/ || true)
+theme=$(curl -s -o /dev/null -m 10 -w '%{http_code}' http://127.0.0.1:3000/assets/css/theme-quantgit-auto.css || true)
+echo "theme_css=$theme"
+[ "$theme" = "200" ] || rollback
+for p in "$page" "$home"; do
+  grep -q 'data-theme="quantgit-' <<<"$p" || { echo "QuantGit theme not active"; rollback; }
+  if grep -qiE 'Powered by Gitea|docs\.gitea\.com|about\.gitea\.com|gitea\.dev' <<<"$p"; then
+    echo "upstream Gitea branding still visible"; rollback
+  fi
+done
 # Through caddy on loopback (origin cert is a Cloudflare origin cert, so -k).
 edge=$(curl -sk -o /dev/null -m 10 -w '%{http_code}' --resolve git.quantrinity.in:443:127.0.0.1 \
   https://git.quantrinity.in/api/healthz || true)

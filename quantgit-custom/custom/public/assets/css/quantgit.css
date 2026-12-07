@@ -9,6 +9,7 @@
 }
 
 /* ---------- Light ---------- */
+:root[data-theme="quantgit-light"],
 :root[data-theme="gitea-light"] {
   --color-primary: #0969da;
   --color-primary-contrast: #ffffff;
@@ -52,6 +53,7 @@
 }
 
 /* ---------- Dark ---------- */
+:root[data-theme="quantgit-dark"],
 :root[data-theme="gitea-dark"] {
   --color-primary: #4493f8;
   --color-primary-contrast: #ffffff;
@@ -98,6 +100,7 @@
 
 /* ---------- Auto: same values, chosen by the OS colour scheme ---------- */
 @media (prefers-color-scheme: light) {
+  :root[data-theme="quantgit-auto"],
   :root[data-theme="gitea-auto"] {
     --color-primary: #0969da;
     --color-primary-contrast: #ffffff;
@@ -141,6 +144,7 @@
   }
 }
 @media (prefers-color-scheme: dark) {
+  :root[data-theme="quantgit-auto"],
   :root[data-theme="gitea-auto"] {
     --color-primary: #4493f8;
     --color-primary-contrast: #ffffff;

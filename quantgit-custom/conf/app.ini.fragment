@@ -14,8 +14,13 @@ PASSWORD_COMPLEXITY = lower,digit
 LOGIN_REMEMBER_DAYS = 30
 
 [ui]
-DEFAULT_THEME = gitea-auto
+; QuantGit themes live in custom/public/assets/css/theme-quantgit-*.css. Users whose
+; saved theme is no longer listed fall back to DEFAULT_THEME.
+DEFAULT_THEME = quantgit-auto
+THEMES = quantgit-auto,quantgit-light,quantgit-dark
 SHOW_USER_EMAIL = false
+; Upstream default minus the :gitea: emoji.
+CUSTOM_EMOJIS = git, codeberg, gitlab, github, gogs
 
 [ui.meta]
 AUTHOR = QuantGit
@@ -23,6 +28,7 @@ DESCRIPTION = QuantGit - private Git hosting for Quantrinity
 KEYWORDS = git,quantgit,quantrinity
 
 [other]
+SHOW_FOOTER_POWERED_BY = false
 SHOW_FOOTER_VERSION = false
 SHOW_FOOTER_TEMPLATE_LOAD_TIME = false
 
