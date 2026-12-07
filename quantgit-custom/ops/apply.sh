@@ -31,7 +31,8 @@ if [ "$MODE" = "--check" ]; then
 fi
 
 rollback() {
-  trap - ERR
+  trap - ERR INT TERM HUP
+  trap '' PIPE  # keep going if the ssh session that started us is gone
   set +e
   echo "ROLLBACK: restoring $BK"
   cp -a "$BK/app.ini" "$INI"
@@ -49,8 +50,10 @@ rollback() {
   exit 1
 }
 
-# 1. Backup (stale swap dirs from an interrupted run are removed first, so a
-#    rollback can never restore them)
+# 1. Backup. A run interrupted between the two mv calls in step 2 leaves custom.old
+#    as the only live copy, so put it back first. Other stale swap dirs are removed,
+#    so a rollback can never restore them.
+if [ ! -d "$CUSTOM" ] && [ -d "$CUSTOM.old" ]; then mv "$CUSTOM.old" "$CUSTOM"; fi
 rm -rf "$CUSTOM.new" "$CUSTOM.old"
 install -d -m 700 /var/backups/quantgit "$BK"
 cp -a "$INI" "$BK/app.ini"
@@ -59,6 +62,8 @@ tar -czf "$BK/custom.tgz" -C /var/lib/gitea custom
 cp -a "$CADDYFILE" "$BK/Caddyfile"
 echo "backup: $BK"
 trap 'echo "failed at line $LINENO: $BASH_COMMAND"; rollback' ERR
+# A dropped ssh session (HUP) or Ctrl-C does not fire ERR; roll back for those too.
+trap 'echo "interrupted"; rollback' INT TERM HUP
 
 # 2. Custom dir: build new tree, then swap
 cp -a "$STAGE/custom" "$CUSTOM.new"
@@ -112,7 +117,7 @@ edge=$(curl -sk -o /dev/null -m 10 -w '%{http_code}' --resolve git.quantrinity.i
 echo "caddy=$edge"
 [ "$edge" = "200" ] || rollback
 
-trap - ERR
+trap - ERR INT TERM HUP
 rm -rf "$CUSTOM.old"
 # Keep the 10 newest pre-change backups.
 ls -1dt /var/backups/quantgit/*/ 2>/dev/null | tail -n +11 | xargs -r rm -rf

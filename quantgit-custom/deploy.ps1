@@ -31,8 +31,12 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "apply failed (exit $LASTEXITCODE)" }
 }
 finally {
+  # Cleanup must not throw: under 'Stop', Windows PowerShell 5.1 turns any redirected
+  # ssh stderr line into a terminating error, which would skip the local cleanup and
+  # hide the original error.
+  $ErrorActionPreference = 'Continue'
   if ($remote -match '^/tmp/qg-deploy\.[A-Za-z0-9]{8}$') {
-    & ssh.exe @sshOpts $VmHost "rm -rf $remote" 2>$null
+    & ssh.exe @sshOpts $VmHost "rm -rf $remote" 2>$null | Out-Null
   }
   Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
 }
