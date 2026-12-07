@@ -1,0 +1,20 @@
+[Unit]
+Description=QuantGit off-VM encrypted backup upload
+After=network-online.target quantgit-backup.service
+Wants=network-online.target
+ConditionPathExists=/etc/quantgit/offsite.env
+
+[Service]
+Type=oneshot
+Nice=10
+IOSchedulingClass=idle
+# Read-only system; writable: the state dir (last uploaded name) and the private /var/tmp.
+PrivateTmp=yes
+ProtectSystem=strict
+StateDirectory=quantgit-offsite
+StateDirectoryMode=0700
+ReadWritePaths=/var/lib/quantgit-offsite
+ProtectHome=yes
+NoNewPrivileges=yes
+UMask=0077
+ExecStart=/usr/local/sbin/quantgit-offsite.sh

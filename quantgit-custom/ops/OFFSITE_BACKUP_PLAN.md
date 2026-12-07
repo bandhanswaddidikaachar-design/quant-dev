@@ -1,6 +1,27 @@
-# Off-VM backup plan (not set up)
+# Off-VM backup
 
-Status: plan only. No bucket, policy or credential exists yet. Creating them is an ASK to main.
+Status: set up 2026-12-07. First upload `quantgit-20261207T155435Z.zip.enc` (147,568 bytes)
+verified by a restore drill. Lifecycle rule pending owner IAM approval (see "As applied").
+
+## As applied (2026-12-07)
+
+| Item | Setting |
+| --- | --- |
+| `quantgit-backups` | quant-mail compartment, Standard, NoPublicAccess, versioning off |
+| Retention | `quantgit-7d`, 7 days, unlocked. Applied after the first good upload. |
+| Lifecycle | NOT applied. OCI needs `Allow service objectstorage-ap-mumbai-1 to manage object-family in compartment ...`; no such policy exists and IAM changes need the owner. Until then the 48 h check plus manual pruning (`offsite_oci.py list` / `delete`) cover it; at about 150 KB a day the 20 GB free tier lasts for decades. |
+| `quantgit-backups-status` | same settings, no retention; holds `latest.txt` only |
+| PARs (expire 2027-12-07) | `quantgit-offsite-write` AnyObjectWrite, listing denied, on `quantgit-backups`; `quantgit-status-write` ObjectWrite and `quantgit-status-read` ObjectRead on `latest.txt`. Probed: the write PAR returns 404 for list and for reading an object. |
+| VM secrets | `/etc/quantgit` root 700: `offsite.env` (PARs), `offsite.key`, `offsite.mac.key`, all root 600. Copies in `.secrets\quantgit-backup-par.txt` and `.secrets\quantgit-backup-keys.txt`. No OCI API key is on the VM. |
+| Upload | `quantgit-offsite.timer` daily 22:00 UTC (+ up to 5 min), `Persistent=true`, about 26 min after the 21:34 dump. `ProtectSystem=strict`; writes only `/var/lib/quantgit-offsite` and its private `/var/tmp`. Skips a dump already uploaded and refuses one older than 30 h. |
+| Check | `quantgit-offsite-check.timer` hourly: fails when `latest.txt` is unreadable or older than 48 h, or the PARs expire within 30 days. |
+| HMAC | python3 `hmac` (sha256), not `openssl dgst -hmac`, which puts the key in argv. The MAC covers `<object name>\n` + ciphertext, so an old object cannot be replayed under a new name. |
+| Restore drill | Laptop: `python ops\offsite_oci.py drill <name>` (download, HMAC, decrypt, zip test). VM: `sudo bash ops/quantgit-restore-drill.sh` loads the newest dump into a scratch work dir and runs `gitea admin user list` against it. 2026-12-07: both PASS (54 entries, sha256 matched the VM copy, 118 tables, 2 users, 0 repos). |
+
+Renew the PARs before 2027-11-07 with `offsite_oci.py` (delete `.secrets\quantgit-backup-par.txt`
+first), then rerun the env push.
+
+The sections below are the original plan; "As applied" wins where they differ.
 
 ## Problem
 

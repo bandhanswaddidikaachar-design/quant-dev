@@ -1,0 +1,13 @@
+[Unit]
+Description=QuantGit off-VM backup freshness check
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/quantgit/offsite.env
+
+[Service]
+Type=oneshot
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+ExecStart=/usr/local/sbin/quantgit-offsite-check.sh
