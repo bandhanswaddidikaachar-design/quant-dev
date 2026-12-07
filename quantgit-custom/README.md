@@ -1,0 +1,82 @@
+# quantgit-custom
+
+Customizations and ops scripts for QuantGit (https://git.quantrinity.in), a Gitea 28.4.0
+instance on a 1 GB OCI VM behind Caddy and Cloudflare. Gitea is MIT licensed (see `NOTICES.txt`).
+
+## Layout
+
+| Path | Purpose |
+| --- | --- |
+| `custom/` | Copied to `/var/lib/gitea/custom/`: templates, CSS, logos |
+| `conf/app.ini.fragment` | Non-secret keys merged into `/etc/gitea/app.ini` |
+| `ops/apply.sh` | Runs on the VM: back up, install, restart, verify, roll back on failure |
+| `ops/ini_merge.py` | Order-preserving ini merge; masks secret values in its output |
+| `ops/quantgit-backup.sh` + timer | Daily `gitea dump` at 21:30 UTC, keeps 7 in `/var/backups/quantgit-dumps` |
+| `ops/quantgit-health.sh` + timer | Checks `/api/healthz` every 5 min, restarts gitea after 3 failures |
+| `deploy.ps1` | Packages the bundle, copies it to the VM and runs `apply.sh` |
+| `smoke/` | End-to-end sign-in, 2FA, passkey and token/git tests |
+| `tools/render_icons.py` | Renders the PNG logo and favicons (Pillow) |
+
+## Deploy
+
+```powershell
+.\deploy.ps1 -Check   # show the app.ini diff only
+.\deploy.ps1          # apply
+```
+
+`apply.sh` saves `app.ini` and the old `custom/` to `/var/backups/quantgit/<timestamp>/`
+(keeps 10), swaps in the new files, restarts gitea, then requires: healthz 200, login page 200,
+`quantgit.css` 200, and the `qg-auth` and `signin-passkey` markers on the login page.
+Any failure restores the backup and restarts gitea.
+
+When `quantgit.css` changes, bump `?v=` in `custom/templates/custom/header.tmpl`
+so Cloudflare and browsers fetch the new file.
+
+Manual rollback:
+
+```bash
+ts=<timestamp>; sudo install -o root -g git -m 660 /var/backups/quantgit/$ts/app.ini /etc/gitea/app.ini
+sudo rm -rf /var/lib/gitea/custom && sudo tar -xzf /var/backups/quantgit/$ts/custom.tgz -C /var/lib/gitea
+sudo systemctl restart gitea
+```
+
+## Accounts and sign-in
+
+- Registration is invite-only. An admin creates accounts in Site Administration > User Accounts, or:
+  `sudo -u git /usr/local/bin/gitea --config /etc/gitea/app.ini --work-path /var/lib/gitea admin user create --username NAME --email EMAIL --random-password --must-change-password`
+- Anonymous visitors see only the sign-in page (`REQUIRE_SIGNIN_VIEW`).
+- Supported: password (12+ chars, lowercase and digit), TOTP 2FA, passkeys, scoped access tokens.
+- Users with a passkey or 2FA cannot use password basic auth for git or the API. They use an
+  access token from Settings > Applications. Creating a repo through the API needs `write:user`.
+- Password reset by email is off until SMTP is configured. Admin reset:
+  `... admin user change-password --username NAME --password '...' --must-change-password`
+- 2FA is not enforced site-wide, so automation accounts keep working.
+
+## Smoke tests
+
+Run from a workstation. They read `C:\antigravity\quant-os\.secrets\quantgit-smoketest.txt`
+(`username`, `password`, `totp_secret`) and never print secrets.
+
+```powershell
+python smoke\qg_totp_test.py     # password sign-in, TOTP enrollment (first run) and TOTP sign-in
+node smoke\qg_passkey_test.js    # passkey register + passwordless sign-in (virtual authenticator, headless Chrome)
+python smoke\qg_pat_test.py      # scoped token, private repo, HTTPS push/clone, cleanup
+```
+
+`qg_passkey_test.js` loads playwright-core from the KiloDesktop tools folder; edit the path if needed.
+
+## Backups
+
+- `quantgit-backup.timer` runs `gitea dump` (database, repos, custom, data) daily.
+- Check: `systemctl list-timers 'quantgit-*'` and `sudo ls -l /var/backups/quantgit-dumps`.
+- Restore: stop gitea, unzip the dump, restore `gitea-db.sql` into sqlite and the repos dir,
+  then start gitea (see https://docs.gitea.com/administration/backup-and-restore).
+
+## Known gaps
+
+- Backups stay on the VM. Off-VM copies are not set up.
+- No brute-force lockout: Cloudflare hides client IPs from Gitea, so fail2ban would ban edge IPs.
+  A Cloudflare rate-limit rule on `/user/login` is the intended fix.
+- `PASSWORD_CHECK_PWN` cannot work while `OFFLINE_MODE` is on.
+- No Gitea Actions runner: 1 GB RAM is not enough.
+- SSH git access is off (`DISABLE_SSH`); HTTPS with tokens only.
