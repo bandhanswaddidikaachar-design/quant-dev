@@ -80,6 +80,34 @@ python smoke\qg_pat_test.py      # scoped token, private repo, HTTPS push/clone,
 - Restore: stop gitea, unzip the dump, restore `gitea-db.sql` into sqlite and the repos dir,
   then start gitea (see https://docs.gitea.com/administration/backup-and-restore).
 
+## Upgrading the Gitea binary
+
+These files under `custom/` are full copies of Gitea 28.4.0 files. Gitea uses them in place of
+its built-in files, so a newer binary would still serve the old ones:
+
+- `options/locale/locale_en-US.json`. Keys added upstream would show as raw key names.
+- `templates/base/head_navbar.tmpl`, `templates/home.tmpl`, `templates/user/auth/*.tmpl`.
+
+`apply.sh` stops when `/usr/local/bin/gitea --version` is not `GITEA_EXPECTED`. That check only
+runs during a deploy. Swapping the binary by hand leaves the old overrides live, so always
+follow these steps:
+
+1. Install the new binary somewhere other than `/usr/local/bin/gitea`, and extract its
+   files to a temp dir:
+   `/path/to/new/gitea embedded extract --destination /tmp/up 'options/locale/locale_en-US.json' 'templates/**'`
+2. Copy each upstream file into `custom/` again, then reapply the QuantGit changes:
+   - In the locale file, replace Gitea with QuantGit in the same 50 values (diff against the
+     old upstream copy to find them). Keep the CLI command names, the gitea.com migration
+     source and the Gitea webhook type.
+   - In `head_navbar.tmpl`, remove the two `docs.gitea.com` Help links.
+   - Reapply the `home.tmpl` and `user/auth/` changes the same way.
+3. Check the locale file: every key in the new upstream file is present, and `%s`/`%d`
+   placeholders and HTML tags are unchanged in each value.
+4. Set `GITEA_EXPECTED` in `ops/apply.sh`, swap the binary, then run `.\deploy.ps1 -Check`
+   and `.\deploy.ps1`.
+
+Phase 2 (QuantGit fork) moves these changes into the fork and deletes the full copies.
+
 ## Known gaps
 
 - Backups stay on the VM. Off-VM copies are planned in `ops/OFFSITE_BACKUP_PLAN.md` (not set up).

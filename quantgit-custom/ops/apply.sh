@@ -20,11 +20,17 @@ tar -xzf "$BUNDLE" -C "$STAGE"
 find "$STAGE/ops" "$STAGE/conf" -type f -exec sed -i 's/\r$//' {} +
 
 python3 "$STAGE/ops/ini_merge.py" "$INI" "$STAGE/conf/app.ini.fragment" "$STAGE/app.ini.new"
-# custom/options/locale and the base/ and home.tmpl overrides are full copies of the
-# Gitea 28.4.0 files. A different binary would get stale strings and templates.
-if [ -d "$STAGE/custom/options/locale" ] || [ -d "$STAGE/custom/templates/base" ]; then
-  gitea --version 2>/dev/null | grep -q ' 28\.4\.0 ' \
-    || { echo "overrides target Gitea 28.4.0; installed: $(gitea --version 2>/dev/null)"; exit 1; }
+# The locale file and the base/, home.tmpl and user/auth/ templates under custom/ are
+# full copies of Gitea $GITEA_EXPECTED files. A different binary would get stale strings
+# and templates, so refuse to run. Upgrading: see "Upgrading the Gitea binary" in README.md.
+# Checked against the binary systemd starts, and captured first: piping into grep -q
+# under pipefail can fail on SIGPIPE.
+GITEA_BIN=/usr/local/bin/gitea
+GITEA_EXPECTED=28.4.0
+gitea_ver=$("$GITEA_BIN" --version 2>/dev/null || true)
+if [[ "$gitea_ver" != "gitea version $GITEA_EXPECTED "* ]]; then
+  echo "overrides target Gitea $GITEA_EXPECTED; installed: ${gitea_ver:-unknown}"
+  exit 1
 fi
 if [ -f "$STAGE/conf/Caddyfile" ]; then
   caddy validate --config "$STAGE/conf/Caddyfile" --adapter caddyfile >/dev/null 2>&1 \
