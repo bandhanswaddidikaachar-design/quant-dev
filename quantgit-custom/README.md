@@ -10,7 +10,7 @@ instance on a 1 GB OCI VM behind Caddy and Cloudflare. Gitea is MIT licensed (se
 | `custom/` | Copied to `/var/lib/gitea/custom/`: templates, CSS, logos |
 | `conf/app.ini.fragment` | Non-secret keys merged into `/etc/gitea/app.ini` |
 | `ops/apply.sh` | Runs on the VM: back up, install, restart, verify, roll back on failure |
-| `ops/ini_merge.py` | Order-preserving ini merge; masks secret values in its output |
+| `ops/ini_merge.py` | Order-preserving ini merge; prints key names only, never values; injects secrets from root-only files (`--secret`) |
 | `ops/quantgit-backup.sh` + timer | Daily `gitea dump` at 21:30 UTC, keeps 7 in `/var/backups/quantgit-dumps` |
 | `ops/quantgit-health.sh` + timer | Checks `/api/healthz` every 5 min, restarts gitea after 3 failures |
 | `deploy.ps1` | Packages the bundle, copies it to the VM and runs `apply.sh` |
@@ -36,6 +36,21 @@ reloads Caddy if its file changed, and restarts gitea.
 When `quantgit.css` changes, bump `?v=` in `custom/templates/custom/header.tmpl`
 so Cloudflare and browsers fetch the new file.
 
+### SMTP password
+
+Gitea 28.4.0 has no file option for `[mailer] PASSWD`, so the value has to be in `app.ini`
+(root:git 640). It is never in git or the bundle: `apply.sh` reads it on every deploy from
+`/etc/quantgit/smtp-pass` (root:root 600, one line) and `ini_merge.py --secret` writes it
+backtick-quoted. With `[mailer] ENABLED = true` in the fragment, `apply.sh` refuses to run if the
+file is missing or not root-owned 600. To set or rotate it, pipe the value over ssh stdin
+(never argv), then deploy:
+
+```powershell
+$v = (Get-Content C:\antigravity\quant-os\.secrets\quantgit-smtp.txt | Where-Object { $_ -match '^pass=' }) -replace '^pass=',''
+$v | & ssh.exe -i $env:USERPROFILE\.ssh\quantgit_oci_ed25519 ubuntu@130.210.46.18 'sudo install -o root -g root -m 600 /dev/stdin /etc/quantgit/smtp-pass'
+Remove-Variable v; .\deploy.ps1
+```
+
 Manual rollback:
 
 ```bash
@@ -56,7 +71,9 @@ sudo systemctl restart gitea
 - Supported: password (12+ chars, lowercase and digit), TOTP 2FA, passkeys, scoped access tokens.
 - Users with a passkey or 2FA cannot use password basic auth for git or the API. They use an
   access token from Settings > Applications. Creating a repo through the API needs `write:user`.
-- Password reset by email is off until mail goes through QuantMail. Admin reset:
+- Password reset by email: Sign in > Forgot password sends a reset link from
+  `QuantGit <no-reply@quantmail.in>` through QuantMail (`mail.quantmail.in:587`, STARTTLS).
+  The link goes to the user's primary email. Admin reset still works:
   `... admin user change-password --username NAME --password '...' --must-change-password`
 - 2FA is not enforced site-wide, so automation accounts keep working.
 

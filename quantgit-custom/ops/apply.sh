@@ -19,7 +19,19 @@ trap 'rm -rf "$STAGE"' EXIT
 tar -xzf "$BUNDLE" -C "$STAGE"
 find "$STAGE/ops" "$STAGE/conf" -type f -exec sed -i 's/\r$//' {} +
 
-python3 "$STAGE/ops/ini_merge.py" "$INI" "$STAGE/conf/app.ini.fragment" "$STAGE/app.ini.new"
+# Secrets never travel in the bundle. [mailer] PASSWD comes from a root-only file on
+# the VM, read on every apply (rotate: rewrite the file, then deploy).
+SMTP_PASS_FILE=/etc/quantgit/smtp-pass
+SECRET_ARGS=()
+if awk '/^\[mailer\]/{f=1;next} /^\[/{f=0} f && /^[[:space:]]*ENABLED[[:space:]]*=[[:space:]]*true/{found=1} END{exit !found}' \
+    "$STAGE/conf/app.ini.fragment"; then
+  [ -f "$SMTP_PASS_FILE" ] || { echo "mailer enabled but $SMTP_PASS_FILE is missing; refusing"; exit 1; }
+  [ "$(stat -c '%u %a' "$SMTP_PASS_FILE")" = "0 600" ] \
+    || { echo "$SMTP_PASS_FILE must be root-owned mode 600; refusing"; exit 1; }
+  SECRET_ARGS=(--secret "mailer:PASSWD:$SMTP_PASS_FILE")
+fi
+
+python3 "$STAGE/ops/ini_merge.py" "$INI" "$STAGE/conf/app.ini.fragment" "$STAGE/app.ini.new" "${SECRET_ARGS[@]}"
 # custom/options/locale and the base/ and home.tmpl overrides are full copies of the
 # Gitea 28.4.0 files. A different binary would get stale strings and templates.
 if [ -d "$STAGE/custom/options/locale" ] || [ -d "$STAGE/custom/templates/base" ]; then

@@ -12,6 +12,20 @@ DEFAULT_KEEP_EMAIL_PRIVATE = true
 MIN_PASSWORD_LENGTH = 12
 PASSWORD_COMPLEXITY = lower,digit
 LOGIN_REMEMBER_DAYS = 30
+; No calls to the external haveibeenpwned API.
+PASSWORD_CHECK_PWN = false
+
+[mailer]
+; Password-reset and account mail goes through our own QuantMail submission service.
+; PASSWD is not here: apply.sh injects it from root-only /etc/quantgit/smtp-pass
+; (mode 600) and refuses to run if that file is missing.
+; QuantMail only accepts no-reply@quantmail.in as envelope and header sender.
+ENABLED = true
+PROTOCOL = smtp+starttls
+SMTP_ADDR = mail.quantmail.in
+SMTP_PORT = 587
+USER = no-reply@quantmail.in
+FROM = QuantGit <no-reply@quantmail.in>
 
 [ui]
 ; QuantGit themes live in custom/public/assets/css/theme-quantgit-*.css. Users whose
