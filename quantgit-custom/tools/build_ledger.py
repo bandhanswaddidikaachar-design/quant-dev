@@ -393,6 +393,7 @@ def main():
         rnd = ""
         if rid in overrides:
             status = overrides[rid].get("status", status)
+            fix = overrides[rid].get("fix", fix)
             rnd = str(overrides[rid].get("round", ""))
             gap = overrides[rid].get("note", gap)
         rows.append((rid, area, feature, route, status, fix, value, gap, rnd))
@@ -417,7 +418,7 @@ def main():
         "`quantgit-custom/tools/build_ledger.py`; edit the script or the overrides file, not this table.",
         "",
         "Status: done = shipped by QuantGit; parity = Gitea already matches; partial = exists with a gap; "
-        "missing = absent; verify = needs a live check.",
+        "missing = absent; verify = needs a live check; replaced = dropped in favour of a self-hosted alternative.",
         "Fix: template, css, ini (no Go build); fork = not possible without a Gitea fork; "
         "infra = needs more VM or an external service; owner = needs an owner decision or credential.",
         "",
