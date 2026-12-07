@@ -206,8 +206,8 @@
   box-shadow: 0 0 0 1px var(--color-primary) inset;
 }
 
-/* ---------- Sign-in page (templates/user/auth/signin.tmpl override) ---------- */
-.page-content.user.signin.qg-auth > .ui.grid > .column {
+/* ---------- Auth pages (signin, twofa, twofa_scratch, webauthn, forgot_passwd, reset_passwd overrides) ---------- */
+.page-content.qg-auth > .ui.grid > .column {
   max-width: 340px;
 }
 .qg-auth-brand {
@@ -224,11 +224,13 @@
   letter-spacing: -0.5px;
   color: var(--color-text);
 }
-/* Hide the upstream "Username / Password" box heading; the page title replaces it. */
-.qg-auth h4.ui.top.attached.header {
+/* Hide the upstream box heading; the page title replaces it. Element-qualified so the
+   sign-in passkey box (div.ui.attached.segment.header.top) stays visible. */
+.qg-auth :is(h2, h3, h4).ui.top.attached.header {
   display: none;
 }
-.qg-auth h4.ui.top.attached.header + .ui.attached.segment {
+.qg-auth :is(h2, h3, h4).ui.top.attached.header + .ui.attached.segment,
+.qg-auth .qg-auth-stack > .ui.attached.segment {
   padding: 16px;
   border: 1px solid var(--color-secondary);
   border-radius: var(--border-radius-medium);
@@ -251,5 +253,31 @@
   margin: 0;
   text-align: center;
   font-size: 12px;
+  color: var(--color-text-light-2);
+}
+.qg-auth .ui.form .inline.field > .ui.primary.button {
+  width: 100%;
+  margin: 0;
+}
+.qg-auth .ui.form .inline.field:last-child {
+  margin-bottom: 0;
+}
+/* WebAuthn prompt: two stacked segments read as one box. */
+.qg-auth .qg-auth-stack > .ui.attached.segment + .ui.attached.segment {
+  margin-top: -1px;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  font-size: 13px;
+}
+.qg-auth .qg-auth-stack > .ui.attached.segment:first-of-type:not(:last-child) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.qg-auth .qg-auth-stack h3 {
+  margin: 8px 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.qg-auth .qg-auth-stack svg {
   color: var(--color-text-light-2);
 }

@@ -1,0 +1,30 @@
+{{/* QuantGit override of Gitea 28.4.0 templates/user/auth/twofa_scratch.tmpl: brand block and qg-auth column. Form fields are upstream. */}}
+{{template "base/head" .}}
+<div role="main" aria-label="{{.Title}}" class="page-content user signin qg-auth">
+	<div class="ui middle very relaxed page grid">
+		<div class="column tw-flex tw-flex-col tw-gap-4 tw-m-auto">
+			<div class="qg-auth-brand">
+				<img src="{{AssetUrlPrefix}}/img/logo.svg" width="48" height="48" alt="{{AppName}}">
+				<h1 class="qg-auth-title">{{ctx.Locale.Tr "twofa_scratch"}}</h1>
+			</div>
+			<form class="ui form" action="{{.Link}}" method="post">
+				<h3 class="ui top attached header">
+					{{ctx.Locale.Tr "twofa_scratch"}}
+				</h3>
+				<div class="ui attached segment">
+					{{template "base/alert" .}}
+					<div class="required field">
+						<label for="token">{{ctx.Locale.Tr "auth.scratch_code"}}</label>
+						<input id="token" name="token" type="text" autocomplete="off" autofocus required>
+					</div>
+
+					<div class="inline field">
+						<button type="submit" class="ui primary button">{{ctx.Locale.Tr "auth.verify"}}</button>
+					</div>
+				</div>
+			</form>
+			<p class="qg-auth-note"><a href="{{AppSubUrl}}/user/two_factor">{{ctx.Locale.Tr "passcode"}}</a></p>
+		</div>
+	</div>
+</div>
+{{template "base/footer" .}}
