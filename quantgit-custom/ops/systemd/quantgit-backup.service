@@ -1,0 +1,11 @@
+[Unit]
+Description=QuantGit daily gitea dump
+After=gitea.service
+
+[Service]
+Type=oneshot
+User=git
+Group=git
+Nice=10
+IOSchedulingClass=idle
+ExecStart=/usr/local/sbin/quantgit-backup.sh

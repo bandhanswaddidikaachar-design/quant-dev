@@ -1,0 +1,16 @@
+{{/* QuantGit override of Gitea 28.4.0 templates/user/auth/signin.tmpl: adds the brand block. signin_inner is upstream. */}}
+{{template "base/head" .}}
+<div role="main" aria-label="{{.Title}}" class="page-content user signin qg-auth{{if .LinkAccountMode}} icon{{end}}">
+	<div class="ui middle very relaxed page grid">
+		{{/* tw-max-w-2xl is dropped on purpose: quantgit.css sets a 340px GitHub-style column. */}}
+		<div class="column tw-flex tw-flex-col tw-gap-4 tw-m-auto">
+			<div class="qg-auth-brand">
+				<img src="{{AssetUrlPrefix}}/img/logo.svg" width="48" height="48" alt="{{AppName}}">
+				<h1 class="qg-auth-title">Sign in to {{AppName}}</h1>
+			</div>
+			{{template "user/auth/signin_inner" .}}
+			<p class="qg-auth-note">Accounts are created by an administrator. Contact your QuantGit admin for access.</p>
+		</div>
+	</div>
+</div>
+{{template "base/footer" .}}

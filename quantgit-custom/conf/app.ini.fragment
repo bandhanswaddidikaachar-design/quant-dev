@@ -1,0 +1,27 @@
+# QuantGit app.ini fragment (no secrets). Merged into /etc/gitea/app.ini by ops/ini_merge.py.
+# Only the keys listed here are set; every other key, including secrets, is left untouched.
+
+[service]
+; Invite-only: administrators create accounts (Site Administration > User Accounts).
+DISABLE_REGISTRATION = true
+REQUIRE_SIGNIN_VIEW = true
+ENABLE_PASSKEY_AUTHENTICATION = true
+DEFAULT_KEEP_EMAIL_PRIVATE = true
+
+[security]
+MIN_PASSWORD_LENGTH = 12
+PASSWORD_COMPLEXITY = lower,digit
+LOGIN_REMEMBER_DAYS = 30
+
+[ui]
+DEFAULT_THEME = gitea-auto
+SHOW_USER_EMAIL = false
+
+[ui.meta]
+AUTHOR = QuantGit
+DESCRIPTION = QuantGit - private Git hosting for Quantrinity
+KEYWORDS = git,quantgit,quantrinity
+
+[other]
+SHOW_FOOTER_VERSION = false
+SHOW_FOOTER_TEMPLATE_LOAD_TIME = false

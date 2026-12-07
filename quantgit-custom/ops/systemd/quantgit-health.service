@@ -1,0 +1,6 @@
+[Unit]
+Description=QuantGit health check
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/quantgit-health.sh

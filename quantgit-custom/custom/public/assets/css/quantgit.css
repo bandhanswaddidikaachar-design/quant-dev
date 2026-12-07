@@ -1,0 +1,255 @@
+/* QuantGit visual overlay for Gitea 28.4.0 (gitea-light / gitea-dark / gitea-auto).
+   Loaded after the theme CSS via custom/header.tmpl. Overrides theme variables
+   with GitHub Primer-like values; component rules are kept to a minimum. */
+
+:root {
+  --fonts-override: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --border-radius: 6px;
+  --border-radius-medium: 6px;
+}
+
+/* ---------- Light ---------- */
+:root[data-theme="gitea-light"] {
+  --color-primary: #0969da;
+  --color-primary-contrast: #ffffff;
+  --color-primary-dark-1: #0860c4;
+  --color-primary-dark-2: #0757b0;
+  --color-primary-light-1: #2a7fe0;
+  --color-primary-light-2: #4a92e5;
+  --color-primary-alpha-10: #0969da1a;
+  --color-primary-alpha-20: #0969da33;
+  --color-primary-alpha-30: #0969da4d;
+  --color-primary-alpha-40: #0969da66;
+  --color-primary-alpha-50: #0969da80;
+  --color-primary-alpha-60: #0969da99;
+  --color-primary-alpha-70: #0969dab3;
+  --color-primary-alpha-80: #0969dacc;
+  --color-primary-alpha-90: #0969dae6;
+  --color-secondary: #d1d9e0;
+  --color-body: #ffffff;
+  --color-box-header: #f6f8fa;
+  --color-box-body: #ffffff;
+  --color-text-dark: #1f2328;
+  --color-text: #1f2328;
+  --color-text-light: #424a53;
+  --color-text-light-1: #59636e;
+  --color-text-light-2: #6e7781;
+  --color-text-light-3: #818b98;
+  --color-nav-bg: #f6f8fa;
+  --color-secondary-nav-bg: #f6f8fa;
+  --color-footer: #ffffff;
+  --color-menu: #ffffff;
+  --color-card: #ffffff;
+  --color-button: #f6f8fa;
+  --color-secondary-bg: #f6f8fa;
+  --color-input-background: #ffffff;
+  --color-input-border: #d1d9e0;
+  --color-timeline: #d1d9e0;
+  --qg-btn-primary: #1f883d;
+  --qg-btn-primary-hover: #1c8139;
+  --qg-btn-primary-border: #1f232826;
+  --qg-auth-box: #f6f8fa;
+}
+
+/* ---------- Dark ---------- */
+:root[data-theme="gitea-dark"] {
+  --color-primary: #4493f8;
+  --color-primary-contrast: #ffffff;
+  --color-primary-dark-1: #5ca1f9;
+  --color-primary-dark-2: #74affa;
+  --color-primary-light-1: #3a85e6;
+  --color-primary-light-2: #2f77d4;
+  --color-primary-alpha-10: #4493f81a;
+  --color-primary-alpha-20: #4493f833;
+  --color-primary-alpha-30: #4493f84d;
+  --color-primary-alpha-40: #4493f866;
+  --color-primary-alpha-50: #4493f880;
+  --color-primary-alpha-60: #4493f899;
+  --color-primary-alpha-70: #4493f8b3;
+  --color-primary-alpha-80: #4493f8cc;
+  --color-primary-alpha-90: #4493f8e6;
+  --color-secondary: #3d444d;
+  --color-body: #0d1117;
+  --color-box-header: #151b23;
+  --color-box-body: #0d1117;
+  --color-box-body-highlight: #161b22;
+  --color-text-dark: #f0f6fc;
+  --color-text: #e6edf3;
+  --color-text-light: #b7bdc8;
+  --color-text-light-1: #9198a1;
+  --color-text-light-2: #848d97;
+  --color-text-light-3: #7d8590;
+  --color-nav-bg: #010409;
+  --color-secondary-nav-bg: #010409;
+  --color-footer: #0d1117;
+  --color-menu: #151b23;
+  --color-card: #151b23;
+  --color-button: #212830;
+  --color-secondary-bg: #151b23;
+  --color-input-background: #0d1117;
+  --color-input-border: #3d444d;
+  --color-code-bg: #0d1117;
+  --color-timeline: #3d444d;
+  --qg-btn-primary: #238636;
+  --qg-btn-primary-hover: #29903b;
+  --qg-btn-primary-border: #f0f6fc1a;
+  --qg-auth-box: #151b23;
+}
+
+/* ---------- Auto: same values, chosen by the OS colour scheme ---------- */
+@media (prefers-color-scheme: light) {
+  :root[data-theme="gitea-auto"] {
+    --color-primary: #0969da;
+    --color-primary-contrast: #ffffff;
+    --color-primary-dark-1: #0860c4;
+    --color-primary-dark-2: #0757b0;
+    --color-primary-light-1: #2a7fe0;
+    --color-primary-light-2: #4a92e5;
+    --color-primary-alpha-10: #0969da1a;
+    --color-primary-alpha-20: #0969da33;
+    --color-primary-alpha-30: #0969da4d;
+    --color-primary-alpha-40: #0969da66;
+    --color-primary-alpha-50: #0969da80;
+    --color-primary-alpha-60: #0969da99;
+    --color-primary-alpha-70: #0969dab3;
+    --color-primary-alpha-80: #0969dacc;
+    --color-primary-alpha-90: #0969dae6;
+    --color-secondary: #d1d9e0;
+    --color-body: #ffffff;
+    --color-box-header: #f6f8fa;
+    --color-box-body: #ffffff;
+    --color-text-dark: #1f2328;
+    --color-text: #1f2328;
+    --color-text-light: #424a53;
+    --color-text-light-1: #59636e;
+    --color-text-light-2: #6e7781;
+    --color-text-light-3: #818b98;
+    --color-nav-bg: #f6f8fa;
+    --color-secondary-nav-bg: #f6f8fa;
+    --color-footer: #ffffff;
+    --color-menu: #ffffff;
+    --color-card: #ffffff;
+    --color-button: #f6f8fa;
+    --color-secondary-bg: #f6f8fa;
+    --color-input-background: #ffffff;
+    --color-input-border: #d1d9e0;
+    --color-timeline: #d1d9e0;
+    --qg-btn-primary: #1f883d;
+    --qg-btn-primary-hover: #1c8139;
+    --qg-btn-primary-border: #1f232826;
+    --qg-auth-box: #f6f8fa;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="gitea-auto"] {
+    --color-primary: #4493f8;
+    --color-primary-contrast: #ffffff;
+    --color-primary-dark-1: #5ca1f9;
+    --color-primary-dark-2: #74affa;
+    --color-primary-light-1: #3a85e6;
+    --color-primary-light-2: #2f77d4;
+    --color-primary-alpha-10: #4493f81a;
+    --color-primary-alpha-20: #4493f833;
+    --color-primary-alpha-30: #4493f84d;
+    --color-primary-alpha-40: #4493f866;
+    --color-primary-alpha-50: #4493f880;
+    --color-primary-alpha-60: #4493f899;
+    --color-primary-alpha-70: #4493f8b3;
+    --color-primary-alpha-80: #4493f8cc;
+    --color-primary-alpha-90: #4493f8e6;
+    --color-secondary: #3d444d;
+    --color-body: #0d1117;
+    --color-box-header: #151b23;
+    --color-box-body: #0d1117;
+    --color-box-body-highlight: #161b22;
+    --color-text-dark: #f0f6fc;
+    --color-text: #e6edf3;
+    --color-text-light: #b7bdc8;
+    --color-text-light-1: #9198a1;
+    --color-text-light-2: #848d97;
+    --color-text-light-3: #7d8590;
+    --color-nav-bg: #010409;
+    --color-secondary-nav-bg: #010409;
+    --color-footer: #0d1117;
+    --color-menu: #151b23;
+    --color-card: #151b23;
+    --color-button: #212830;
+    --color-secondary-bg: #151b23;
+    --color-input-background: #0d1117;
+    --color-input-border: #3d444d;
+    --color-code-bg: #0d1117;
+    --color-timeline: #3d444d;
+    --qg-btn-primary: #238636;
+    --qg-btn-primary-hover: #29903b;
+    --qg-btn-primary-border: #f0f6fc1a;
+    --qg-auth-box: #151b23;
+  }
+}
+
+/* ---------- Components ---------- */
+/* GitHub uses green for the primary action and blue for links/accent. */
+.ui.primary.button,
+.ui.primary.buttons .button {
+  background: var(--qg-btn-primary, var(--color-primary));
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px var(--qg-btn-primary-border, transparent);
+}
+.ui.primary.button:hover,
+.ui.primary.buttons .button:hover,
+.ui.primary.button:focus-visible {
+  background: var(--qg-btn-primary-hover, var(--color-primary-hover));
+  color: #ffffff;
+}
+.ui.form input:not([type="checkbox"]):not([type="radio"]):focus,
+.ui.form textarea:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary) inset;
+}
+
+/* ---------- Sign-in page (templates/user/auth/signin.tmpl override) ---------- */
+.page-content.user.signin.qg-auth > .ui.grid > .column {
+  max-width: 340px;
+}
+.qg-auth-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  margin-top: 24px;
+}
+.qg-auth-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 300;
+  letter-spacing: -0.5px;
+  color: var(--color-text);
+}
+/* Hide the upstream "Username / Password" box heading; the page title replaces it. */
+.qg-auth h4.ui.top.attached.header {
+  display: none;
+}
+.qg-auth h4.ui.top.attached.header + .ui.attached.segment {
+  padding: 16px;
+  border: 1px solid var(--color-secondary);
+  border-radius: var(--border-radius-medium);
+  background: var(--qg-auth-box, var(--color-box-header));
+}
+.qg-auth .ui.form .field > label,
+.qg-auth .ui.form .field label.tw-flex-1 {
+  font-weight: 400;
+}
+/* Passkey / registration box below the form. */
+.qg-auth .ui.attached.segment.header.top {
+  padding: 16px;
+  border: 1px solid var(--color-secondary);
+  border-radius: var(--border-radius-medium);
+  background: transparent;
+  font-size: 14px;
+  font-weight: 400;
+}
+.qg-auth-note {
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--color-text-light-2);
+}
