@@ -56,7 +56,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // Gitea refuses a TOTP code that was already used, and every script in a run signs in
 // with TOTP. The last used 30 s window is kept in a state file shared by the JS and
 // Python scripts, so each sign-in waits for a window nobody has used yet.
-const STATE = process.env.QG_TOTP_STATE || nodePath.join(os.tmpdir(), 'qg_totp_last_window');
+const STATE = process.env.QG_TOTP_STATE || nodePath.join(process.env.RUNNER_TEMP || os.tmpdir(), 'qg_totp_last_window');
 async function freshTotp(secret) {
   let last = -1;
   try { last = parseInt(fs.readFileSync(STATE, 'ascii'), 10); } catch (e) { /* first use */ }

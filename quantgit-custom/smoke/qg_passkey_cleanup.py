@@ -20,7 +20,7 @@ import qg_totp_test as t  # noqa: E402
 PREFIX = "qg-virtual-passkey-"
 # Shared with qg_common.js: Gitea rejects a reused TOTP code, so every sign-in in a run
 # waits for a 30 s window that no earlier script used.
-STATE = os.environ.get("QG_TOTP_STATE") or os.path.join(tempfile.gettempdir(), "qg_totp_last_window")
+STATE = os.environ.get("QG_TOTP_STATE") or os.path.join(os.environ.get("RUNNER_TEMP") or tempfile.gettempdir(), "qg_totp_last_window")
 
 
 def fresh_totp(secret):

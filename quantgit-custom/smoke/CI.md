@@ -37,7 +37,10 @@ gh run download <run-id> -R quantrinitylab/quant-dev -D C:\Users\arpita\AppData\
   signs in with password and TOTP, registers a passkey on a CDP WebAuthn virtual authenticator,
   clears cookies, signs in with the passkey and checks that `/user/settings` loads.
   The cleanup deletes every `qg-virtual-passkey-*` credential and fails if one remains.
-  The job passes only if both steps pass. It runs after `shots`, never in parallel with it.
+  The run passes only if both steps pass.
+
+Both suites run as steps of one job (one browser install, about 3 to 4 min; the job cap is 20 min).
+The passkey steps run even when a screenshot step fails.
 
 ## Secrets
 
