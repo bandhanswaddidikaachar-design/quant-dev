@@ -1,0 +1,10 @@
+[Unit]
+Description=Upload the QuantGit dump off-VM daily (after quantgit-backup, about 21:34 UTC)
+
+[Timer]
+OnCalendar=*-*-* 22:00:00 UTC
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,33 @@
+[Unit]
+Description=QuantGit off-VM backup freshness check
+After=network-online.target
+Wants=network-online.target
+# Assert (not Condition) so a missing env file shows as a failed unit, not a silent skip.
+AssertPathExists=/etc/quantgit/offsite.env
+
+[Service]
+Type=oneshot
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+UMask=0077
+TimeoutStartSec=5min
+MemoryMax=64M
+# Root reads its own 0600 env file; no capabilities needed.
+CapabilityBoundingSet=
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+ExecStart=/usr/local/sbin/quantgit-offsite-check.sh
