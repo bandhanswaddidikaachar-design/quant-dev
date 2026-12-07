@@ -19,7 +19,20 @@ trap 'rm -rf "$STAGE"' EXIT
 tar -xzf "$BUNDLE" -C "$STAGE"
 find "$STAGE/ops" "$STAGE/conf" -type f -exec sed -i 's/\r$//' {} +
 
-python3 "$STAGE/ops/ini_merge.py" "$INI" "$STAGE/conf/app.ini.fragment" "$STAGE/app.ini.new"
+# Secrets never travel in the bundle. [mailer] PASSWD comes from a root-only file on
+# the VM, read on every apply (rotate: rewrite the file, then deploy).
+SMTP_PASS_FILE=/etc/quantgit/smtp-pass
+SECRET_ARGS=()
+# Gitea reads ENABLED with go-ini MustBool, so TRUE/True/1/yes/on also enable mail.
+if awk '/^[[:space:]]*\[mailer\]/{f=1;next} /^[[:space:]]*\[/{f=0} f { l=tolower($0); if (l ~ /^[[:space:]]*enabled[[:space:]]*=[[:space:]]*(true|t|1|yes|y|on)[[:space:]]*$/) found=1 } END{exit !found}' \
+    "$STAGE/conf/app.ini.fragment"; then
+  [ -f "$SMTP_PASS_FILE" ] || { echo "mailer enabled but $SMTP_PASS_FILE is missing; refusing"; exit 1; }
+  [ "$(stat -c '%u %a' "$SMTP_PASS_FILE")" = "0 600" ] \
+    || { echo "$SMTP_PASS_FILE must be root-owned mode 600; refusing"; exit 1; }
+  SECRET_ARGS=(--secret "mailer:PASSWD:$SMTP_PASS_FILE")
+fi
+
+python3 "$STAGE/ops/ini_merge.py" "$INI" "$STAGE/conf/app.ini.fragment" "$STAGE/app.ini.new" "${SECRET_ARGS[@]}"
 # The locale file and the base/, home.tmpl and user/auth/ templates under custom/ are
 # full copies of Gitea $GITEA_EXPECTED files. A different binary would get stale strings
 # and templates, so refuse to run. Upgrading: see "Upgrading the Gitea binary" in README.md.

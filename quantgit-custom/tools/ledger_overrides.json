@@ -1,10 +1,10 @@
 {
-  "A07": {"status": "missing", "fix": "infra", "note": "mail via own QuantMail (noreply@quantrinity.in), waiting on QuantMail CEO; [mailer] stays off"},
+  "A07": {"status": "done", "fix": "infra", "round": "a07", "note": "reset mail via own QuantMail (mail.quantmail.in:587 STARTTLS, From QuantGit <no-reply@quantmail.in>); PASSWD from root-only /etc/quantgit/smtp-pass at apply; live test 2026-12-07 18:55Z accepted + delivered to own mailbox"},
   "A09": {"status": "replaced", "fix": "-", "note": "replaced: own OIDC SSO (later), owner directive 2"},
   "A10": {"status": "replaced", "fix": "-", "note": "replaced: own OIDC SSO (later), owner directive 2 (no new vendor OAuth)"},
   "A11": {"status": "done", "round": "2a", "note": "branded qg-auth column (e183373)"},
   "A12": {"status": "done", "round": "2a", "note": "branded qg-auth column (e183373)"},
   "A13": {"status": "done", "round": "2a", "note": "branded qg-auth column (e183373)"},
-  "A14": {"status": "done", "round": "2a", "note": "branded qg-auth column (e183373); email reset still needs QuantMail (A07)"},
+  "A14": {"status": "done", "round": "2a", "note": "branded qg-auth column (e183373); email reset live via QuantMail (A07)"},
   "A15": {"status": "done", "round": "2a", "note": "branded qg-auth column (e183373)"}
 }
