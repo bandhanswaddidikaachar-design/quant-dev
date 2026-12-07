@@ -15,10 +15,6 @@ on:
         type: string
         required: false
         default: ''
-  # Pre-merge proof runs only. Drop this whole push block when merging to main;
-  # after merge, use workflow_dispatch (see CI.md).
-  push:
-    branches: [agent/browser-smoke, agent/browser-smoke-review]
   schedule:
     - cron: '17 4 * * 1'
 

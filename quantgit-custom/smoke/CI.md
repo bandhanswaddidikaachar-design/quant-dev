@@ -12,9 +12,8 @@ gh workflow run browser-smoke.yml -R quantrinitylab/quant-dev -f suite=all
 # optional: -f suite=shots | passkey, -f urls="https://git.quantrinity.in/explore/repos"
 ```
 
-Before merge, push to the branch `agent/browser-smoke` (or the review branch
-`agent/browser-smoke-review`); every push there runs `suite=all`. Drop the `push:` block
-from the workflow when merging to main.
+To test workflow changes before merge, open a draft PR and add a temporary `push:` trigger
+for the feature branch; remove it before merging to main.
 A weekly run happens on Monday at 04:17 UTC.
 
 Dependencies are pinned by `package-lock.json` (sha512) and installed with `npm ci`.
