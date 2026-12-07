@@ -20,14 +20,18 @@ instance on a 1 GB OCI VM behind Caddy and Cloudflare. Gitea is MIT licensed (se
 ## Deploy
 
 ```powershell
-.\deploy.ps1 -Check   # show the app.ini diff only
+.\deploy.ps1 -Check   # show the app.ini and Caddyfile diff only
 .\deploy.ps1          # apply
 ```
 
-`apply.sh` saves `app.ini` and the old `custom/` to `/var/backups/quantgit/<timestamp>/`
-(keeps 10), swaps in the new files, restarts gitea, then requires: healthz 200, login page 200,
-`quantgit.css` 200, and the `qg-auth` and `signin-passkey` markers on the login page.
-Any failure restores the backup and restarts gitea.
+`deploy.ps1` uploads into a fresh private `mktemp -d` directory on the VM and removes it afterwards.
+`apply.sh` saves `app.ini`, the `/etc/gitea` mode, the Caddyfile and the old `custom/` to
+`/var/backups/quantgit/<timestamp>/` (keeps 10), swaps in the new files, sets `app.ini` to
+root:git 640 and `/etc/gitea` to 750, installs `conf/Caddyfile` when it differs (validated first),
+restarts gitea, then requires: healthz 200, login page 200, `quantgit.css` 200, the `qg-auth` and
+`signin-passkey` markers on the login page, and healthz 200 through Caddy.
+Any failed check, or any failing command after the backup exists (ERR trap), restores the backup,
+reloads Caddy if its file changed, and restarts gitea.
 
 When `quantgit.css` changes, bump `?v=` in `custom/templates/custom/header.tmpl`
 so Cloudflare and browsers fetch the new file.
@@ -35,10 +39,14 @@ so Cloudflare and browsers fetch the new file.
 Manual rollback:
 
 ```bash
-ts=<timestamp>; sudo install -o root -g git -m 660 /var/backups/quantgit/$ts/app.ini /etc/gitea/app.ini
+ts=<timestamp>; sudo install -o root -g git -m 640 /var/backups/quantgit/$ts/app.ini /etc/gitea/app.ini
 sudo rm -rf /var/lib/gitea/custom && sudo tar -xzf /var/backups/quantgit/$ts/custom.tgz -C /var/lib/gitea
+sudo install -m 644 /var/backups/quantgit/$ts/Caddyfile /etc/caddy/Caddyfile && sudo systemctl reload caddy
 sudo systemctl restart gitea
 ```
+
+`app.ini` is read-only for gitea (640). Admin UI actions that write `app.ini` will fail; change
+`conf/app.ini.fragment` and deploy instead.
 
 ## Accounts and sign-in
 
@@ -48,7 +56,7 @@ sudo systemctl restart gitea
 - Supported: password (12+ chars, lowercase and digit), TOTP 2FA, passkeys, scoped access tokens.
 - Users with a passkey or 2FA cannot use password basic auth for git or the API. They use an
   access token from Settings > Applications. Creating a repo through the API needs `write:user`.
-- Password reset by email is off until SMTP is configured. Admin reset:
+- Password reset by email is off until mail goes through QuantMail. Admin reset:
   `... admin user change-password --username NAME --password '...' --must-change-password`
 - 2FA is not enforced site-wide, so automation accounts keep working.
 
@@ -74,9 +82,11 @@ python smoke\qg_pat_test.py      # scoped token, private repo, HTTPS push/clone,
 
 ## Known gaps
 
-- Backups stay on the VM. Off-VM copies are not set up.
+- Backups stay on the VM. Off-VM copies are planned in `ops/OFFSITE_BACKUP_PLAN.md` (not set up).
 - No brute-force lockout: Cloudflare hides client IPs from Gitea, so fail2ban would ban edge IPs.
   A Cloudflare rate-limit rule on `/user/login` is the intended fix.
-- `PASSWORD_CHECK_PWN` cannot work while `OFFLINE_MODE` is on.
+- `PASSWORD_CHECK_PWN` is off on purpose: it calls an external API, and `OFFLINE_MODE` is on.
+- The Swagger API explorer is off (`[api] ENABLE_SWAGGER = false`); the API itself works with tokens.
+- HSTS is set by Caddy for git.quantrinity.in only (one year, no includeSubDomains, no preload).
 - No Gitea Actions runner: 1 GB RAM is not enough.
 - SSH git access is off (`DISABLE_SSH`); HTTPS with tokens only.

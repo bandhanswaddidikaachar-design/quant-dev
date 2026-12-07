@@ -25,3 +25,7 @@ KEYWORDS = git,quantgit,quantrinity
 [other]
 SHOW_FOOTER_VERSION = false
 SHOW_FOOTER_TEMPLATE_LOAD_TIME = false
+
+[api]
+; No public API explorer. The API itself stays on, token-authenticated.
+ENABLE_SWAGGER = false

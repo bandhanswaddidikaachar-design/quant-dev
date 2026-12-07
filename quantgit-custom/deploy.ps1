@@ -2,7 +2,7 @@
 .SYNOPSIS
   Package quantgit-custom and apply it to the QuantGit VM.
 .EXAMPLE
-  .\deploy.ps1 -Check   # show the app.ini changes only
+  .\deploy.ps1 -Check   # show the app.ini and Caddyfile changes only
   .\deploy.ps1          # back up, apply, restart, verify (rolls back on failure)
 #>
 param(
@@ -14,17 +14,25 @@ $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $tmp = Join-Path $env:TEMP ("qg-deploy-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $tmp | Out-Null
+$sshOpts = @('-i', $Key, '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15')
+$remote = $null
 try {
   $bundle = Join-Path $tmp 'qg.tgz'
   & tar.exe -czf $bundle -C $root custom conf ops
   if ($LASTEXITCODE -ne 0) { throw 'tar failed' }
-  $sshOpts = @('-i', $Key, '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15')
-  & scp.exe @sshOpts $bundle (Join-Path $root 'ops\apply.sh') "${VmHost}:/tmp/"
+  # Private (0700) per-run upload dir, so no other VM user can swap the bundle or
+  # apply.sh between upload and the root run.
+  $remote = (& ssh.exe @sshOpts $VmHost 'mktemp -d /tmp/qg-deploy.XXXXXXXX' | Select-Object -First 1)
+  if ($LASTEXITCODE -ne 0 -or $remote -notmatch '^/tmp/qg-deploy\.[A-Za-z0-9]{8}$') { throw 'remote mktemp failed' }
+  & scp.exe @sshOpts $bundle (Join-Path $root 'ops\apply.sh') "${VmHost}:$remote/"
   if ($LASTEXITCODE -ne 0) { throw 'scp failed' }
   $mode = if ($Check) { '--check' } else { '' }
-  & ssh.exe @sshOpts $VmHost "sed -i 's/\r$//' /tmp/apply.sh; sudo bash /tmp/apply.sh /tmp/qg.tgz $mode; rc=`$?; rm -f /tmp/apply.sh /tmp/qg.tgz; exit `$rc"
+  & ssh.exe @sshOpts $VmHost "sed -i 's/\r$//' $remote/apply.sh; sudo bash $remote/apply.sh $remote/qg.tgz $mode"
   if ($LASTEXITCODE -ne 0) { throw "apply failed (exit $LASTEXITCODE)" }
 }
 finally {
+  if ($remote -match '^/tmp/qg-deploy\.[A-Za-z0-9]{8}$') {
+    & ssh.exe @sshOpts $VmHost "rm -rf $remote" 2>$null
+  }
   Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
 }

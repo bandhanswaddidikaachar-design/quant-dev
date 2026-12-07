@@ -1,0 +1,7 @@
+git.quantrinity.in {
+	tls /etc/caddy/origin.pem /etc/caddy/origin.key
+	encode gzip
+	# HSTS for this host only (no includeSubDomains, no preload); the zone is not touched.
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy 127.0.0.1:3000
+}

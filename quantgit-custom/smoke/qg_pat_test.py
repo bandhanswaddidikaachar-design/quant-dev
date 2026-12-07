@@ -127,7 +127,10 @@ def git(args, cwd, token=None):
     env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never")
     pre = ["git", "-c", "credential.helper=", "-c", "core.autocrlf=false"]
     if token:
-        pre += ["-c", f"http.extraHeader=Authorization: token {token}"]
+        # Pass the header through git's env-based config (git >= 2.31), so the token
+        # never appears in argv (visible to other local users via the process list).
+        env.update(GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="http.extraHeader",
+                   GIT_CONFIG_VALUE_0=f"Authorization: token {token}")
     p = subprocess.run(pre + args, cwd=cwd, env=env, capture_output=True, text=True, timeout=120)
     out = p.stdout + p.stderr
     return p.returncode, (out.replace(token, "***") if token else out)

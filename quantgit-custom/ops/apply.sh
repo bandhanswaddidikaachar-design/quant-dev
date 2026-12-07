@@ -1,14 +1,16 @@
 #!/bin/bash
 # QuantGit apply script. Runs on the VM as root:  sudo bash apply.sh BUNDLE.tgz [--check]
-# Backs up app.ini and the custom dir, installs the bundle, restarts gitea,
-# verifies the sign-in page, and rolls back on failure.
-set -euo pipefail
+# Backs up app.ini, the custom dir and the Caddyfile, installs the bundle, restarts
+# gitea, reloads caddy, verifies, and rolls back on failure. Once the backup exists,
+# any failing command (ERR trap) also rolls back.
+set -Eeuo pipefail
 
 BUNDLE=${1:?usage: apply.sh BUNDLE.tgz [--check]}
 MODE=${2:-apply}
-GITEA=/usr/local/bin/gitea
 INI=/etc/gitea/app.ini
+INI_DIR=/etc/gitea
 CUSTOM=/var/lib/gitea/custom
+CADDYFILE=/etc/caddy/Caddyfile
 TS=$(date -u +%Y%m%dT%H%M%SZ)
 BK=/var/backups/quantgit/$TS
 STAGE=$(mktemp -d /tmp/qg-stage.XXXXXX)
@@ -18,30 +20,47 @@ tar -xzf "$BUNDLE" -C "$STAGE"
 find "$STAGE/ops" "$STAGE/conf" -type f -exec sed -i 's/\r$//' {} +
 
 python3 "$STAGE/ops/ini_merge.py" "$INI" "$STAGE/conf/app.ini.fragment" "$STAGE/app.ini.new"
+if [ -f "$STAGE/conf/Caddyfile" ]; then
+  caddy validate --config "$STAGE/conf/Caddyfile" --adapter caddyfile >/dev/null 2>&1 \
+    || { echo "Caddyfile does not validate"; exit 1; }
+  diff -q "$CADDYFILE" "$STAGE/conf/Caddyfile" >/dev/null && echo "caddy: no changes" || echo "caddy: Caddyfile changes"
+fi
 if [ "$MODE" = "--check" ]; then
   echo "check mode: no changes applied"
   exit 0
 fi
 
-# 1. Backup
-install -d -m 700 /var/backups/quantgit "$BK"
-cp -a "$INI" "$BK/app.ini"
-tar -czf "$BK/custom.tgz" -C /var/lib/gitea custom
-echo "backup: $BK"
-
 rollback() {
+  trap - ERR
+  set +e
   echo "ROLLBACK: restoring $BK"
   cp -a "$BK/app.ini" "$INI"
+  chmod "$(cat "$BK/ini_dir.mode")" "$INI_DIR"
+  rm -rf "$CUSTOM.new"
   if [ -d "$CUSTOM.old" ]; then
     rm -rf "$CUSTOM"
     mv "$CUSTOM.old" "$CUSTOM"
   fi
-  systemctl restart gitea || true
+  if [ -f "$BK/Caddyfile" ] && ! cmp -s "$BK/Caddyfile" "$CADDYFILE"; then
+    cp -a "$BK/Caddyfile" "$CADDYFILE"
+    systemctl reload caddy
+  fi
+  systemctl restart gitea
   exit 1
 }
 
-# 2. Custom dir: build new tree, then swap
+# 1. Backup (stale swap dirs from an interrupted run are removed first, so a
+#    rollback can never restore them)
 rm -rf "$CUSTOM.new" "$CUSTOM.old"
+install -d -m 700 /var/backups/quantgit "$BK"
+cp -a "$INI" "$BK/app.ini"
+stat -c '%a' "$INI_DIR" > "$BK/ini_dir.mode"
+tar -czf "$BK/custom.tgz" -C /var/lib/gitea custom
+cp -a "$CADDYFILE" "$BK/Caddyfile"
+echo "backup: $BK"
+trap 'echo "failed at line $LINENO: $BASH_COMMAND"; rollback' ERR
+
+# 2. Custom dir: build new tree, then swap
 cp -a "$STAGE/custom" "$CUSTOM.new"
 chown -R git:git "$CUSTOM.new"
 find "$CUSTOM.new" -type d -exec chmod 750 {} +
@@ -49,8 +68,11 @@ find "$CUSTOM.new" -type f -exec chmod 640 {} +
 mv "$CUSTOM" "$CUSTOM.old"
 mv "$CUSTOM.new" "$CUSTOM"
 
-# 3. app.ini (keep root:git 660)
-install -o root -g git -m 660 "$STAGE/app.ini.new" "$INI"
+# 3. app.ini: read-only for gitea once installed (root:git 640, dir 750), as the
+#    Gitea install docs recommend. All generated secrets already exist in app.ini.
+install -o root -g git -m 640 "$STAGE/app.ini.new" "$INI"
+chown root:git "$INI_DIR"
+chmod 750 "$INI_DIR"
 
 # 4. Ops scripts and timers
 install -o root -g root -m 755 "$STAGE/ops/quantgit-health.sh" /usr/local/sbin/quantgit-health.sh
@@ -62,23 +84,35 @@ done
 systemctl daemon-reload
 systemctl enable --now quantgit-health.timer quantgit-backup.timer >/dev/null 2>&1
 
-# 5. Restart and verify
+# 5. Caddy (git host only)
+if [ -f "$STAGE/conf/Caddyfile" ] && ! cmp -s "$STAGE/conf/Caddyfile" "$CADDYFILE"; then
+  install -o root -g root -m 644 "$STAGE/conf/Caddyfile" "$CADDYFILE"
+  systemctl reload caddy
+fi
+
+# 6. Restart and verify
 systemctl restart gitea
 ok=0
 for _ in $(seq 1 30); do
   sleep 2
-  if [ "$(curl -s -o /dev/null -m 5 -w '%{http_code}' http://127.0.0.1:3000/api/healthz)" = "200" ]; then ok=1; break; fi
+  if [ "$(curl -s -o /dev/null -m 5 -w '%{http_code}' http://127.0.0.1:3000/api/healthz || true)" = "200" ]; then ok=1; break; fi
 done
 [ "$ok" = 1 ] || { echo "healthz did not return 200"; rollback; }
-page=$(curl -s -m 10 http://127.0.0.1:3000/user/login)
-code=$(curl -s -o /dev/null -m 10 -w '%{http_code}' http://127.0.0.1:3000/user/login)
-css=$(curl -s -o /dev/null -m 10 -w '%{http_code}' http://127.0.0.1:3000/assets/css/quantgit.css)
+page=$(curl -s -m 10 http://127.0.0.1:3000/user/login || true)
+code=$(curl -s -o /dev/null -m 10 -w '%{http_code}' http://127.0.0.1:3000/user/login || true)
+css=$(curl -s -o /dev/null -m 10 -w '%{http_code}' http://127.0.0.1:3000/assets/css/quantgit.css || true)
 echo "login=$code css=$css"
 [ "$code" = "200" ] || rollback
 [ "$css" = "200" ] || rollback
-echo "$page" | grep -q 'qg-auth' || { echo "custom sign-in template not active"; rollback; }
-echo "$page" | grep -q 'signin-passkey' || { echo "passkey link missing"; rollback; }
+grep -q 'qg-auth' <<<"$page" || { echo "custom sign-in template not active"; rollback; }
+grep -q 'signin-passkey' <<<"$page" || { echo "passkey link missing"; rollback; }
+# Through caddy on loopback (origin cert is a Cloudflare origin cert, so -k).
+edge=$(curl -sk -o /dev/null -m 10 -w '%{http_code}' --resolve git.quantrinity.in:443:127.0.0.1 \
+  https://git.quantrinity.in/api/healthz || true)
+echo "caddy=$edge"
+[ "$edge" = "200" ] || rollback
 
+trap - ERR
 rm -rf "$CUSTOM.old"
 # Keep the 10 newest pre-change backups.
 ls -1dt /var/backups/quantgit/*/ 2>/dev/null | tail -n +11 | xargs -r rm -rf
