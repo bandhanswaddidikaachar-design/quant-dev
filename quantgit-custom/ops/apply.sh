@@ -23,7 +23,8 @@ find "$STAGE/ops" "$STAGE/conf" -type f -exec sed -i 's/\r$//' {} +
 # the VM, read on every apply (rotate: rewrite the file, then deploy).
 SMTP_PASS_FILE=/etc/quantgit/smtp-pass
 SECRET_ARGS=()
-if awk '/^\[mailer\]/{f=1;next} /^\[/{f=0} f && /^[[:space:]]*ENABLED[[:space:]]*=[[:space:]]*true/{found=1} END{exit !found}' \
+# Gitea reads ENABLED with go-ini MustBool, so TRUE/True/1/yes/on also enable mail.
+if awk '/^[[:space:]]*\[mailer\]/{f=1;next} /^[[:space:]]*\[/{f=0} f { l=tolower($0); if (l ~ /^[[:space:]]*enabled[[:space:]]*=[[:space:]]*(true|t|1|yes|y|on)[[:space:]]*$/) found=1 } END{exit !found}' \
     "$STAGE/conf/app.ini.fragment"; then
   [ -f "$SMTP_PASS_FILE" ] || { echo "mailer enabled but $SMTP_PASS_FILE is missing; refusing"; exit 1; }
   [ "$(stat -c '%u %a' "$SMTP_PASS_FILE")" = "0 600" ] \

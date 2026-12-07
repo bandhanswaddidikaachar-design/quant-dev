@@ -16,23 +16,35 @@ import sys
 
 SECTION = re.compile(r"^\s*\[([^\]]+)\]\s*$")
 KEYVAL = re.compile(r"^\s*([A-Za-z0-9_.\-]+)\s*=")
-# Keys that hold credentials (PASSWD, SECRET_KEY, INTERNAL_TOKEN, JWT_SECRET, ...).
-# Policy keys such as MIN_PASSWORD_LENGTH or PASSWORD_CHECK_PWN do not match.
-SECRET_KEY = re.compile(r"(^|_)(PASSWD|PASSWORD|SECRET|TOKEN)$|^SECRET_KEY$", re.I)
+# Whole-string names. go-ini also splits on ':', so a key such as "PASSWD: x" would be
+# read by Gitea as PASSWD and must never get past the secret-key check below.
+NAME = re.compile(r"[A-Za-z0-9_.\-]+")
+# Keys that hold credentials (PASSWD, SECRET_KEY, INTERNAL_TOKEN, JWT_SECRET,
+# MINIO_SECRET_ACCESS_KEY, AZURE_BLOB_ACCOUNT_KEY, ...). Policy keys such as
+# MIN_PASSWORD_LENGTH, PASSWORD_CHECK_PWN or ACCESS_TOKEN_EXPIRATION_TIME do not match.
+SECRET_KEY = re.compile(
+    r"(^|_)(PASSWD|PASSWORD|SECRET|TOKEN|SECRET_KEY|SECRET_ACCESS_KEY|ACCOUNT_KEY|HMAC_KEY|PRIVATE_KEY)$",
+    re.I,
+)
+# go-ini expands %(NAME)s in values (Key.transformValue), even inside backticks.
+GOINI_VAR = re.compile(r"%\([^)]+\)s")
 
 
 def read_secret(spec):
     try:
         sec, key, path = spec.split(":", 2)
     except ValueError:
-        raise SystemExit(f"bad --secret spec (want SECTION:KEY:FILE): {spec.split(':', 2)[:2]}")
-    if not sec or not KEYVAL.match(f"{key}="):
+        raise SystemExit("bad --secret spec (want SECTION:KEY:FILE)")
+    if not NAME.fullmatch(sec) or not NAME.fullmatch(key):
         raise SystemExit("bad --secret section or key")
     try:
         with open(path, encoding="utf-8") as fh:
             val = fh.read()
     except OSError as e:
         raise SystemExit(f"cannot read secret file for [{sec}] {key}: {e.strerror}")
+    except ValueError:
+        # UnicodeDecodeError text would include a byte of the value.
+        raise SystemExit(f"secret file for [{sec}] {key} is not valid UTF-8")
     # Windows PowerShell pipes add CRLF; strip one trailing line ending of either kind.
     if val.endswith("\r\n"):
         val = val[:-2]
@@ -42,6 +54,8 @@ def read_secret(spec):
         raise SystemExit(f"secret file for [{sec}] {key} is empty")
     if any(c in val for c in "`\r\n\0"):
         raise SystemExit(f"secret for [{sec}] {key} contains a backtick, newline or NUL; refusing")
+    if GOINI_VAR.search(val):
+        raise SystemExit(f"secret for [{sec}] {key} contains a %(...)s sequence that go-ini would expand; refusing")
     return sec, key, f"`{val}`"
 
 
@@ -50,7 +64,7 @@ def parse_fragment(path):
     order = []
     sec = ""
     with open(path, encoding="utf-8") as fh:
-        for raw in fh:
+        for n, raw in enumerate(fh, 1):
             line = raw.rstrip("\n")
             s = line.strip()
             if not s or s.startswith(("#", ";")):
@@ -62,13 +76,17 @@ def parse_fragment(path):
                     out[sec] = {}
                     order.append(sec)
                 continue
+            # Report line numbers only: a malformed line could hold a value.
             if "=" not in line:
-                raise SystemExit(f"bad fragment line: {line!r}")
+                raise SystemExit(f"bad fragment line {n}: no '='")
             k, v = line.split("=", 1)
+            k = k.strip()
+            if not NAME.fullmatch(k):
+                raise SystemExit(f"bad fragment line {n}: key name must match {NAME.pattern}")
             out.setdefault(sec, {})
             if sec not in order:
                 order.append(sec)
-            out[sec][k.strip()] = v.strip()
+            out[sec][k] = v.strip()
     return out, order
 
 
