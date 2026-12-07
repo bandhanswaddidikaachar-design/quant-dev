@@ -1,12 +1,10 @@
 QuantGit third-party notices
 ============================
 
-QuantGit runs Gitea (https://github.com/go-gitea/gitea). These files in this
+QuantGit is built from Gitea (https://github.com/go-gitea/gitea); the fork is
+quantrinitylab/quantgit, which carries its own NOTICE.md. These files in this
 directory are copies or modified copies of Gitea 28.4.0 files:
 
-- custom/options/locale/locale_en-US.json       (options/locale/locale_en-US.json)
-- custom/templates/base/head_navbar.tmpl         (templates/base/head_navbar.tmpl)
-- custom/templates/home.tmpl                     (templates/home.tmpl)
 - custom/templates/user/auth/*.tmpl              (templates/user/auth/*.tmpl)
 - custom/public/assets/css/theme-quantgit-light.css (web_src/css/themes/theme-gitea-light.css)
 - custom/public/assets/css/theme-quantgit-dark.css  (web_src/css/themes/theme-gitea-dark.css)

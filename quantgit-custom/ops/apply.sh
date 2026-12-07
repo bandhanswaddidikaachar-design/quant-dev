@@ -33,9 +33,9 @@ if awk '/^[[:space:]]*\[mailer\]/{f=1;next} /^[[:space:]]*\[/{f=0} f { l=tolower
 fi
 
 python3 "$STAGE/ops/ini_merge.py" "$INI" "$STAGE/conf/app.ini.fragment" "$STAGE/app.ini.new" "${SECRET_ARGS[@]}"
-# The locale file and the base/, home.tmpl and user/auth/ templates under custom/ are
-# full copies of Gitea $GITEA_EXPECTED files. A different binary would get stale strings
-# and templates, so refuse to run. Upgrading: see "Upgrading the Gitea binary" in README.md.
+# The user/auth/ templates under custom/ are full copies of Gitea $GITEA_EXPECTED files.
+# A different binary would get stale templates, so refuse to run. Upgrading: see
+# "Upgrading the QuantGit binary" in README.md.
 # Checked against the binary systemd starts, and captured first: piping into grep -q
 # under pipefail can fail on SIGPIPE.
 GITEA_BIN=/usr/local/bin/gitea
