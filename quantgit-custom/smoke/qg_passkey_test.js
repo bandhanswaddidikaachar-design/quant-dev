@@ -58,6 +58,8 @@ const path = (page) => new URL(page.url()).pathname;
     await page.fill('#user_name', s.username);
     await page.fill('#password', s.password);
     await Promise.all([page.waitForNavigation(), page.click('form[action$="/user/login"] button[type=submit]')]);
+    // Users with a registered passkey land on /user/webauthn first; TOTP stays available.
+    if (path(page) === '/user/webauthn') await page.goto(BASE + '/user/two_factor');
     step('password accepted, 2FA prompt shown', path(page) === '/user/two_factor', path(page));
     await page.fill('#passcode', totp());
     await page.waitForTimeout(1500);
@@ -68,20 +70,22 @@ const path = (page) => new URL(page.url()).pathname;
     const flash = ((await page.locator('.ui.negative.message').first().textContent().catch(() => '')) || '').trim();
     if (!step('TOTP accepted', !['/user/two_factor', '/user/login'].includes(path(page)), `${path(page)}${flash ? ' flash=' + flash : ''}`)) return;
 
-    // 2. Register a passkey
+    // 2. Register a passkey (unique nickname: Gitea rejects a name already in use)
+    const nick = 'qg-virtual-passkey-' + Date.now().toString(36);
     await page.goto(BASE + '/user/settings/security');
-    await page.fill('#nickname', 'qg-virtual-passkey');
+    await page.fill('#nickname', nick);
     await Promise.all([
       page.waitForNavigation({ timeout: 20000 }).catch(() => null),
       page.click('#register-webauthn'),
     ]);
     await page.waitForTimeout(1500);
+    const regErr = ((await page.locator('#webauthn-error-msg:visible, .ui.negative.message:visible').first().textContent({ timeout: 1000 }).catch(() => '')) || '').trim();
     const creds = await cdp.send('WebAuthn.getCredentials', { authenticatorId });
     step('authenticator holds a resident credential',
       creds.credentials.length === 1 && creds.credentials[0].isResidentCredential,
-      `count=${creds.credentials.length}`);
+      `count=${creds.credentials.length}${regErr ? ' error=' + regErr : ''}`);
     await page.goto(BASE + '/user/settings/security');
-    step('passkey listed in security settings', (await page.content()).includes('qg-virtual-passkey'));
+    step('passkey listed in security settings', (await page.content()).includes(nick));
 
     // 3. Sign out, then sign in with the passkey only
     await ctx.clearCookies();

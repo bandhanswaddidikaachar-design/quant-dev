@@ -127,6 +127,8 @@ def main():
     c2 = Client()
     st, path, page = c2.req("GET", "/user/login")
     st, path, page = c2.post("/user/login", page, {"user_name": s["username"], "password": s["password"]})
+    if path == "/user/webauthn":  # passkey users land on the passkey prompt first; TOTP stays available
+        st, path, page = c2.req("GET", "/user/two_factor")
     step("2FA prompt after password", path == "/user/two_factor", f"landed={path}")
     st, path, page = c2.post("/user/two_factor", page, {"passcode": "000000" if totp(s["totp_secret"]) != "000000" else "111111"})
     step("wrong TOTP rejected", path == "/user/two_factor", f"landed={path} err={flash_error(page)}")
