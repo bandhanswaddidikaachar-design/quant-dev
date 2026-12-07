@@ -1,0 +1,91 @@
+name: browser-smoke
+
+# Headless Playwright lane so browser work (screenshots, passkey/login smoke) runs on
+# GitHub Actions instead of a laptop. See quantgit-custom/smoke/CI.md.
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Which suite to run
+        type: choice
+        options: [all, shots, passkey]
+        default: all
+      urls:
+        description: Extra https://*.quantrinity.in URLs to screenshot (comma or space separated)
+        type: string
+        required: false
+        default: ''
+  push:
+    branches: [agent/browser-smoke]
+  schedule:
+    - cron: '17 4 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-smoke
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: quantgit-custom/smoke
+
+jobs:
+  shots:
+    if: ${{ (inputs.suite || 'all') == 'all' || inputs.suite == 'shots' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-audit --no-fund --ignore-scripts
+          npx playwright install --with-deps chromium
+      - name: Screenshots (375x812 mobile + 1440x900)
+        env:
+          QG_SMOKE_USERNAME: ${{ secrets.QG_SMOKE_USERNAME }}
+          QG_SMOKE_PASSWORD: ${{ secrets.QG_SMOKE_PASSWORD }}
+          QG_SMOKE_TOTP_SECRET: ${{ secrets.QG_SMOKE_TOTP_SECRET }}
+          SHOT_URLS: ${{ inputs.urls }}
+        run: node qg_shots.js "$RUNNER_TEMP/shots"
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-smoke-shots-${{ github.run_id }}
+          path: ${{ runner.temp }}/shots/
+          retention-days: 7
+          if-no-files-found: warn
+
+  passkey:
+    # Runs after shots (never in parallel) so the two jobs never reuse a TOTP window.
+    needs: shots
+    if: ${{ always() && ((inputs.suite || 'all') == 'all' || inputs.suite == 'passkey') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      QG_SMOKE_USERNAME: ${{ secrets.QG_SMOKE_USERNAME }}
+      QG_SMOKE_PASSWORD: ${{ secrets.QG_SMOKE_PASSWORD }}
+      QG_SMOKE_TOTP_SECRET: ${{ secrets.QG_SMOKE_TOTP_SECRET }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-audit --no-fund --ignore-scripts
+          npx playwright install --with-deps chromium
+      - name: Passkey smoke (CDP virtual authenticator)
+        run: node qg_passkey_test.js
+      - name: Delete smoke passkeys
+        if: always()
+        run: python3 qg_passkey_cleanup.py delete

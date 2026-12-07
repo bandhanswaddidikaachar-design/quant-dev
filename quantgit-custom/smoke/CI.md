@@ -1,0 +1,59 @@
+# Browser smoke on GitHub Actions
+
+Browser work (screenshots, passkey and login smoke) runs on GitHub Actions, not on a laptop
+(fleet-rules item 4a). The workflow is `.github/workflows/browser-smoke.yml`.
+
+## Trigger a run
+
+After the workflow is merged to main:
+
+```powershell
+gh workflow run browser-smoke.yml -R quantrinitylab/quant-dev -f suite=all
+# optional: -f suite=shots | passkey, -f urls="https://git.quantrinity.in/explore/repos"
+```
+
+Before merge, push to the branch `agent/browser-smoke`; every push there runs `suite=all`.
+A weekly run happens on Monday at 04:17 UTC.
+
+Watch and fetch the result:
+
+```powershell
+gh run list -R quantrinitylab/quant-dev -w browser-smoke.yml -L 3
+gh run watch <run-id> -R quantrinitylab/quant-dev
+gh run view <run-id> -R quantrinitylab/quant-dev --log-failed
+gh run download <run-id> -R quantrinitylab/quant-dev -D C:\Users\arpita\AppData\Local\Temp\kilo\shots\<run-id>
+```
+
+## Suites
+
+- `shots` (`qg_shots.js`): every page at 375x812 (iPhone UA, touch, 2x) and 1440x900.
+  Pages: QuantGit `/user/login` logged out; QuantGit home, the first repo of qg-smoketest
+  and `/user/settings` logged in; https://ai.quantrinity.in, https://mail.quantrinity.in and
+  https://quantzing.quantrinity.in. `urls` adds more pages, limited to `https://*.quantrinity.in`.
+  The artifact is `browser-smoke-shots-<run-id>` (PNG files plus `report.json`) and is kept for 7 days.
+  The log and the job summary flag horizontal overflow and visible "Gitea" text per page.
+  The script never opens token, key, security, hook, secret or admin pages, including after a redirect.
+- `passkey` (`qg_passkey_test.js`, then `qg_passkey_cleanup.py delete` with `if: always()`):
+  signs in with password and TOTP, registers a passkey on a CDP WebAuthn virtual authenticator,
+  clears cookies, signs in with the passkey and checks that `/user/settings` loads.
+  The cleanup deletes every `qg-virtual-passkey-*` credential and fails if one remains.
+  The job passes only if both steps pass. It runs after `shots`, never in parallel with it.
+
+## Secrets
+
+Repo secrets: `QG_SMOKE_USERNAME`, `QG_SMOKE_PASSWORD`, `QG_SMOKE_TOTP_SECRET`.
+The scripts mask the values and every generated TOTP code with `::add-mask::`.
+To rotate, pipe the value from `.secrets\quantgit-smoketest.txt` into
+`gh secret set NAME -R quantrinitylab/quant-dev` on stdin; never echo it.
+
+## Failure modes
+
+- `FAIL sign-in ... flash=...`: wrong password or TOTP secret, or the account is locked.
+- A run waits up to 30 s per sign-in: Gitea refuses a reused TOTP code, so each sign-in waits
+  for an unused 30 s window (shared state file `qg_totp_last_window`).
+- `FAIL could not map every passkey row; refusing to delete`: the security settings HTML changed;
+  update the regex in `qg_passkey_cleanup.py`.
+- `FAIL smoke passkeys remain`: delete them with `python qg_passkey_cleanup.py delete` (it signs in over HTTP, no browser).
+- `FAIL no repository visible to the smoke user`: qg-smoketest owns no repo and explore is empty.
+
+Local runs still work (the scripts fall back to the `.secrets` file), but on the laptop use CI.

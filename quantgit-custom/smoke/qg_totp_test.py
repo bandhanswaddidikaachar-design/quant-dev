@@ -9,6 +9,7 @@ import hashlib
 import hmac
 import html
 import http.cookiejar
+import os
 import re
 import struct
 import sys
@@ -22,6 +23,17 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 
 
 def load():
+    # CI: credentials come from repo secrets via env and are masked in the log.
+    if os.environ.get("QG_SMOKE_USERNAME"):
+        d = {"username": os.environ["QG_SMOKE_USERNAME"].strip(),
+             "password": os.environ.get("QG_SMOKE_PASSWORD", "").strip()}
+        if os.environ.get("QG_SMOKE_TOTP_SECRET", "").strip():
+            d["totp_secret"] = os.environ["QG_SMOKE_TOTP_SECRET"].strip()
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            for v in d.values():
+                if v:
+                    print(f"::add-mask::{v}")
+        return d
     d = {}
     with open(SECRETS, encoding="ascii") as fh:
         for line in fh.read().splitlines():

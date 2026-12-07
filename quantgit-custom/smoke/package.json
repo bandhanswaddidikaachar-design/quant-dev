@@ -1,0 +1,8 @@
+{
+  "name": "quantgit-browser-smoke",
+  "private": true,
+  "description": "Headless browser smoke for QuantGit, run by .github/workflows/browser-smoke.yml. Not part of any workspace.",
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}

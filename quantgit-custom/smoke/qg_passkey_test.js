@@ -1,32 +1,15 @@
 // QuantGit passkey smoke test for qg-smoketest. Never prints secrets.
 // Flow: password + TOTP sign-in -> register passkey on a CDP virtual authenticator
 //       -> clear cookies -> "Sign in with a passkey" -> signed in without a password.
-const fs = require('fs');
-const crypto = require('crypto');
-const { chromium } = require('C:\\Users\\arpita\\AppData\\Local\\KiloDesktop\\tools\\playwright\\node_modules\\playwright-core');
-
-const BASE = 'https://git.quantrinity.in';
-const raw = fs.readFileSync('C:\\antigravity\\quant-os\\.secrets\\quantgit-smoketest.txt', 'ascii');
-const s = Object.fromEntries(raw.split(/\r?\n/).filter(l => l.includes('=')).map(l => {
-  const i = l.indexOf('=');
-  return [l.slice(0, i).trim(), l.slice(i + 1).trim()];
-}));
-
-function b32(str) {
-  const a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-  let bits = '';
-  for (const c of str.toUpperCase().replace(/=+$/, '')) bits += a.indexOf(c).toString(2).padStart(5, '0');
-  const out = [];
-  for (let i = 0; i + 8 <= bits.length; i += 8) out.push(parseInt(bits.slice(i, i + 8), 2));
-  return Buffer.from(out);
+// Credentials: env QG_SMOKE_* in CI, else the local .secrets file (see qg_common.js).
+// Server-side cleanup of the registered passkey: qg_passkey_cleanup.py delete.
+let chromium;
+try {
+  ({ chromium } = require('playwright'));
+} catch (e) {
+  ({ chromium } = require('C:\\Users\\arpita\\AppData\\Local\\KiloDesktop\\tools\\playwright\\node_modules\\playwright-core'));
 }
-function totp() {
-  const buf = Buffer.alloc(8);
-  buf.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
-  const h = crypto.createHmac('sha1', b32(s.totp_secret)).update(buf).digest();
-  const o = h[h.length - 1] & 15;
-  return String((h.readUInt32BE(o) & 0x7fffffff) % 1000000).padStart(6, '0');
-}
+const { BASE, creds, signIn, pathOf } = require('./qg_common');
 
 let failed = false;
 function step(name, ok, detail) {
@@ -34,13 +17,14 @@ function step(name, ok, detail) {
   if (!ok) failed = true;
   return ok;
 }
-const path = (page) => new URL(page.url()).pathname;
 
 (async () => {
-  const browser = await chromium.launch({
-    headless: true,
-    executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-  });
+  const s = creds();
+  const launch = { headless: true };
+  if (!process.env.GITHUB_ACTIONS && process.platform === 'win32') {
+    launch.executablePath = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+  }
+  const browser = await chromium.launch(launch);
   try {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
@@ -54,21 +38,13 @@ const path = (page) => new URL(page.url()).pathname;
     });
 
     // 1. Password + TOTP sign-in
-    await page.goto(BASE + '/user/login');
-    await page.fill('#user_name', s.username);
-    await page.fill('#password', s.password);
-    await Promise.all([page.waitForNavigation(), page.click('form[action$="/user/login"] button[type=submit]')]);
-    // Users with a registered passkey land on /user/webauthn first; TOTP stays available.
-    if (path(page) === '/user/webauthn') await page.goto(BASE + '/user/two_factor');
-    step('password accepted, 2FA prompt shown', path(page) === '/user/two_factor', path(page));
-    await page.fill('#passcode', totp());
-    await page.waitForTimeout(1500);
-    if (path(page) === '/user/two_factor') {
-      await page.click('form[action$="/user/two_factor"] button[type=submit]').catch(() => null);
+    try {
+      const landed = await signIn(page, s);
+      step('password + TOTP sign-in', true, landed);
+    } catch (e) {
+      step('password + TOTP sign-in', false, String(e.message).split('\n')[0]);
+      return;
     }
-    await page.waitForURL(u => !['/user/two_factor', '/user/login'].includes(u.pathname), { timeout: 20000 }).catch(() => null);
-    const flash = ((await page.locator('.ui.negative.message').first().textContent().catch(() => '')) || '').trim();
-    if (!step('TOTP accepted', !['/user/two_factor', '/user/login'].includes(path(page)), `${path(page)}${flash ? ' flash=' + flash : ''}`)) return;
 
     // 2. Register a passkey (unique nickname: Gitea rejects a name already in use)
     const nick = 'qg-virtual-passkey-' + Date.now().toString(36);
@@ -80,12 +56,12 @@ const path = (page) => new URL(page.url()).pathname;
     ]);
     await page.waitForTimeout(1500);
     const regErr = ((await page.locator('#webauthn-error-msg:visible, .ui.negative.message:visible').first().textContent({ timeout: 1000 }).catch(() => '')) || '').trim();
-    const creds = await cdp.send('WebAuthn.getCredentials', { authenticatorId });
+    const creds1 = await cdp.send('WebAuthn.getCredentials', { authenticatorId });
     step('authenticator holds a resident credential',
-      creds.credentials.length === 1 && creds.credentials[0].isResidentCredential,
-      `count=${creds.credentials.length}${regErr ? ' error=' + regErr : ''}`);
+      creds1.credentials.length === 1 && creds1.credentials[0].isResidentCredential,
+      `count=${creds1.credentials.length}${regErr ? ' error=' + regErr : ''}`);
     await page.goto(BASE + '/user/settings/security');
-    step('passkey listed in security settings', (await page.content()).includes(nick));
+    step('passkey listed in security settings', (await page.content()).includes(nick), nick);
 
     // 3. Sign out, then sign in with the passkey only
     await ctx.clearCookies();
@@ -93,13 +69,17 @@ const path = (page) => new URL(page.url()).pathname;
     await page.click('a.signin-passkey');
     await page.waitForURL(u => !u.pathname.startsWith('/user/login'), { timeout: 20000 }).catch(() => null);
     const errText = (await page.locator('#webauthn-error-msg').textContent().catch(() => '')) || '';
-    step('passkey sign-in leaves the login page', !path(page).startsWith('/user/login'),
-      `${path(page)}${errText.trim() ? ' error=' + errText.trim() : ''}`);
+    step('passkey sign-in leaves the login page', !pathOf(page).startsWith('/user/login'),
+      `${pathOf(page)}${errText.trim() ? ' error=' + errText.trim() : ''}`);
     await page.goto(BASE + '/user/settings');
-    step('signed in by passkey (settings reachable)', path(page) === '/user/settings', path(page));
+    step('signed in by passkey (settings reachable)', pathOf(page) === '/user/settings', pathOf(page));
+    const uid = await page.locator('meta[name="_context_uid"]').getAttribute('content').catch(() => null);
+    step('session belongs to a signed-in user', Boolean(uid && uid !== '0'));
+    // The authenticator dies with the browser; nothing to remove on the client side.
+    await cdp.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId }).catch(() => null);
   } finally {
     await browser.close();
   }
   console.log(failed ? 'SOME FAILED' : 'ALL PASS');
   process.exitCode = failed ? 1 : 0;
-})().catch(e => { console.log('ERROR ' + e.message.split('\n')[0]); process.exitCode = 2; });
+})().catch(e => { console.log('ERROR ' + String(e.message).split('\n')[0]); process.exitCode = 2; });
