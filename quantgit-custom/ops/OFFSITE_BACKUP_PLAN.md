@@ -21,6 +21,26 @@ verified by a restore drill. Lifecycle rule pending owner IAM approval (see "As 
 Renew the PARs before 2027-11-07 with `offsite_oci.py` (delete `.secrets\quantgit-backup-par.txt`
 first), then rerun the env push.
 
+### Open items (review 2026-12-07)
+
+- No human alerting: offsite, check and backup failures and the PAR-expiry warning only
+  reach the journal. Add an `OnFailure=` notifier once QuantMail SMTP is live, or an
+  external scheduled check that reads `latest.txt` through the read PAR.
+- Key escrow is one laptop file. Keep a second offline copy of
+  `.secrets\quantgit-backup-keys.txt` (password manager or paper); without it every
+  object is unrecoverable.
+- If the `.enc` PUT succeeds and the `.hmac` PUT fails, the retry cannot overwrite the
+  `.enc` inside the retention window. The object stays orphaned and the next day's dump
+  heals the chain. Accepted.
+- Retention covers only the newest 7 days; older objects can be overwritten through the
+  AnyObjectWrite PAR. Consider 14 to 30 days.
+- Pay-as-you-go tenancy: add a budget alert, since the write PAR can upload beyond the
+  free tier.
+- Manual DR without `offsite_oci.py`: verify the HMAC first, then
+  `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -pass file:<key>`.
+- After deploying the hardened units, run `systemd-analyze security` on both and
+  `systemctl start quantgit-offsite-check.service` to confirm they still pass.
+
 The sections below are the original plan; "As applied" wins where they differ.
 
 ## Problem

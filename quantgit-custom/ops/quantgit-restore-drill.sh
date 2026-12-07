@@ -34,8 +34,14 @@ echo "scratch db tables: $(sqlite3 "$W/data/gitea.db" "select count(*) from sqli
 db_users=$(sqlite3 "$W/data/gitea.db" 'select count(*) from "user" where type=0')
 db_repos=$(sqlite3 "$W/data/gitea.db" 'select count(*) from repository')
 echo "scratch db: users=$db_users repos=$db_repos"
-out=$(systemd-run --scope -q -p MemoryMax=300M \
-  sudo -u git /usr/local/bin/gitea admin user list --config "$S/app.ini" --work-path "$W" 2>/dev/null)
+# Run the CLI as a transient service with the live Gitea paths read-only, so a path the sed
+# above missed fails loudly instead of writing to production. Errors are shown, not dropped.
+if ! out=$(systemd-run --pipe --wait --collect -q -p User=git -p Group=git -p MemoryMax=300M \
+    -p ReadOnlyPaths=/var/lib/gitea -p ReadOnlyPaths=/etc/gitea \
+    /usr/local/bin/gitea admin user list --config "$S/app.ini" --work-path "$W" \
+    </dev/null 2> "$S/gitea.err"); then
+  echo "FAIL: gitea admin user list"; head -n 5 "$S/gitea.err"; exit 1
+fi
 cli_users=$(printf '%s\n' "$out" | tail -n +2 | grep -c . || true)
 echo "gitea admin user list (scratch): $cli_users users"
 fsck_ok=0; fsck_bad=0

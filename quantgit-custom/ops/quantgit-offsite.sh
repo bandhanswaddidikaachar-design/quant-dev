@@ -16,14 +16,16 @@ STATE=${QG_STATE:-/var/lib/quantgit-offsite}
 SRC=$(ls -1t "$DUMPS"/quantgit-*.zip 2>/dev/null | head -n 1 || true)
 [ -n "$SRC" ] || { echo "no dump in $DUMPS"; exit 1; }
 NAME="$(basename "$SRC").enc"
+# A stale dump means the daily dump failed. Check this before the "already uploaded" skip:
+# otherwise a run whose newest dump was already uploaded exits 0 forever and this unit never
+# shows the missed dumps (only the 48 h latest.txt check would).
+age=$(( $(date +%s) - $(stat -c %Y "$SRC") ))
+[ "$age" -lt 108000 ] || { echo "newest dump is $((age / 3600)) h old; not uploading"; exit 1; }
 mkdir -p "$STATE"
 if [ "$(cat "$STATE/last" 2>/dev/null || true)" = "$NAME" ]; then
   echo "already uploaded: $NAME"
   exit 0
 fi
-# A stale dump means the daily dump failed. Fail here so latest.txt ages and the check warns.
-age=$(( $(date +%s) - $(stat -c %Y "$SRC") ))
-[ "$age" -lt 108000 ] || { echo "newest dump is $((age / 3600)) h old; not uploading"; exit 1; }
 
 TMP=$(mktemp -d /var/tmp/qg-offsite.XXXXXX)
 trap 'rm -rf "$TMP"' EXIT
