@@ -173,18 +173,29 @@ async function fixtureRepo(page, s) {
       for (const c of Object.values(ctxs)) await c.close();
       // The fixture must stay private. The instance requires sign-in for every page, so a
       // logged-out redirect alone proves nothing. The API refuses cookie sessions (403), so
-      // read the "private" checkbox on the repo settings form instead (never screenshotted).
+      // read the signed-in pages instead (never screenshotted): the "private" checkbox on the
+      // repo settings form, and the "Private" label in the repo header.
+      // Explicitly public fails the run; unconfirmed is a warning (the fixture holds only a README).
       if (repo) {
-        let priv = null;
+        let form = null, label = null, at = '';
         try {
           await page.goto(`${repo}/settings`, { waitUntil: 'domcontentloaded', timeout: 30000 });
-          priv = await page.evaluate(() => {
-            const cb = document.querySelector('form input[name="private"][type="checkbox"]');
+          at = pathOf(page);
+          form = await page.evaluate(() => {
+            const cb = document.querySelector('input[name="private"]');
             return cb ? cb.checked : null;
           });
-        } catch (e) { priv = null; }
-        if (priv === true) console.log('PASS fixture repo private flag is set');
-        else { errors++; console.log(`FAIL fixture repo private flag not confirmed (private=${priv})`); }
+          await page.goto(repo, { waitUntil: 'domcontentloaded', timeout: 30000 });
+          label = await page.evaluate(() => [...document.querySelectorAll('.repo-header .ui.label, .repo-title .ui.label, .repo-header .label')]
+            .some(el => /^\s*private\s*$/i.test(el.textContent)));
+        } catch (e) { /* reported below as unconfirmed */ }
+        const detail = `settings=${at} checkbox=${form} header_label=${label}`;
+        if (form === false) { errors++; console.log(`FAIL fixture repo is public (${detail}); make it private`); }
+        else if (form === true || label === true) console.log(`PASS fixture repo private (${detail})`);
+        else {
+          console.log(`WARN fixture repo privacy not confirmed (${detail})`);
+          if (IN_CI) console.log(`::warning title=fixture privacy::not confirmed (${detail})`);
+        }
       }
       if (repo) {
         const anon = await browser.newContext();

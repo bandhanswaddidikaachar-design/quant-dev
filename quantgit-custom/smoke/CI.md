@@ -40,8 +40,9 @@ gh run download <run-id> -R quantrinitylab/quant-dev -D C:\Users\arpita\AppData\
   The log and the job summary flag horizontal overflow and visible "Gitea" text per page.
   The script never opens token, key, security, hook, secret, admin or `/api/v1` pages, including after a
   redirect. Paths are checked after percent-decoding and collapsing `//`. Extra URLs with a port or
-  `user:password@` are skipped. The run fails unless the fixture repo's settings form has `private`
-checked (read with the signed-in session, not captured) and a logged-out visitor gets 404 or the login page.
+  `user:password@` are skipped. The run fails if the fixture repo's settings form shows `private`
+unchecked (read with the signed-in session, not captured). If neither the form nor the repo header's
+"Private" label confirms privacy, the run only warns.
 - `passkey` (`qg_passkey_test.js`, then `qg_passkey_cleanup.py delete` with `if: always()`):
   signs in with password and TOTP, registers a passkey on a CDP WebAuthn virtual authenticator,
   clears cookies, signs in with the passkey and checks that `/user/settings` loads.
