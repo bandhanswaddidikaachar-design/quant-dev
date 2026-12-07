@@ -171,14 +171,24 @@ async function fixtureRepo(page, s) {
       await shoot(ctxs, 'qg-settings', BASE + '/user/settings', true);
       for (const u of extra.filter(u => new URL(u).origin === BASE)) await shoot(ctxs, 'url-' + slug(u), u, true);
       for (const c of Object.values(ctxs)) await c.close();
-      // The fixture must stay private: a logged-out visitor has to get 404.
+      // The fixture must stay private. The instance requires sign-in for every page, so a
+      // logged-out redirect alone proves nothing; read the repo's private flag with the
+      // signed-in session as well.
+      if (repo) {
+        const api = await loginCtx.request.get(`${BASE}/api/v1/repos/${s.username}/${FIXTURE}`).catch(() => null);
+        const meta = api && api.ok() ? await api.json().catch(() => null) : null;
+        if (meta && meta.private === true) console.log('PASS fixture repo private flag is set');
+        else { errors++; console.log(`FAIL fixture repo private flag not confirmed (api ${api ? api.status() : 'error'} private=${meta ? meta.private : '?'})`); }
+      }
       if (repo) {
         const anon = await browser.newContext();
         try {
-          const r = await (await anon.newPage()).goto(repo);
+          const ap = await anon.newPage();
+          const r = await ap.goto(repo);
           const st = r ? r.status() : 0;
-          if (st !== 404) { errors++; console.log(`FAIL fixture repo is visible logged out (HTTP ${st}); make it private`); }
-          else console.log('PASS fixture repo is private (404 logged out)');
+          const at = pathOf(ap);
+          if (st === 404 || at === '/user/login') console.log(`PASS fixture repo is private (logged out: HTTP ${st} at ${at})`);
+          else { errors++; console.log(`FAIL fixture repo is visible logged out (HTTP ${st} at ${at}); make it private`); }
         } finally {
           await anon.close();
         }
