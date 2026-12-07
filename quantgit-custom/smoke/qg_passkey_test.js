@@ -73,8 +73,8 @@ function step(name, ok, detail) {
       `${pathOf(page)}${errText.trim() ? ' error=' + errText.trim() : ''}`);
     await page.goto(BASE + '/user/settings');
     step('signed in by passkey (settings reachable)', pathOf(page) === '/user/settings', pathOf(page));
-    const uid = await page.locator('meta[name="_context_uid"]').getAttribute('content').catch(() => null);
-    step('session belongs to a signed-in user', Boolean(uid && uid !== '0'));
+    const html = await page.content();
+    step('session belongs to the smoke user', html.includes('/user/logout') && html.includes(`/${s.username}`));
     // The authenticator dies with the browser; nothing to remove on the client side.
     await cdp.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId }).catch(() => null);
   } finally {

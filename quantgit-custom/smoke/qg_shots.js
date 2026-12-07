@@ -80,20 +80,30 @@ async function contexts(browser, storageState) {
   return out;
 }
 
-// First repository link on a listing page, as an absolute URL.
-async function firstRepo(page, s) {
-  for (const p of [`/${s.username}?tab=repositories`, '/explore/repos']) {
-    await page.goto(BASE + p);
-    const href = await page.evaluate(() => {
-      const bad = /^\/(user|explore|org|repo|admin|api|assets|notifications|issues|pulls|milestones|-)\//;
-      for (const a of document.querySelectorAll('.flex-list a, #repo-list a, .repo-title a, a.name')) {
-        const u = new URL(a.href, location.href);
-        if (u.origin === location.origin && /^\/[^/]+\/[^/]+\/?$/.test(u.pathname) && !bad.test(u.pathname + '/')) return u.pathname;
-      }
-      return null;
-    });
-    if (href) return BASE + href;
-  }
+// Private fixture repo owned by the smoke user, so a repo page always exists. Created once
+// through the web form (no API token needed) and kept; never deleted by this script.
+const FIXTURE = 'qg-smoke-fixture';
+async function fixtureRepo(page, s) {
+  const url = `${BASE}/${s.username}/${FIXTURE}`;
+  let r = await page.goto(url);
+  if (r && r.status() === 200) return url;
+  await page.goto(BASE + '/repo/create');
+  await page.fill('#repo_name', FIXTURE);
+  await page.evaluate(() => {
+    const f = document.querySelector('form.ui.form input[name="repo_name"]').form;
+    for (const n of ['private', 'auto_init']) {
+      const cb = f.querySelector(`input[name="${n}"]`);
+      if (cb) cb.checked = true;
+    }
+    const d = f.querySelector('input[name="description"], textarea[name="description"]');
+    if (d) d.value = 'Browser smoke fixture (kept, private)';
+  });
+  await Promise.all([
+    page.waitForNavigation({ timeout: 30000 }).catch(() => null),
+    page.evaluate(() => document.querySelector('form.ui.form input[name="repo_name"]').form.requestSubmit()),
+  ]);
+  r = await page.goto(url);
+  if (r && r.status() === 200) { console.log(`INFO created fixture repo ${FIXTURE}`); return url; }
   return null;
 }
 
@@ -125,12 +135,12 @@ async function firstRepo(page, s) {
       console.log(`FAIL sign-in: ${String(e.message).split('\n')[0]}`);
     }
     if (signedIn) {
-      const repo = await firstRepo(page, s);
+      const repo = await fixtureRepo(page, s);
       const state = await loginCtx.storageState();
       ctxs = await contexts(browser, state);
       await shoot(ctxs, 'qg-home', BASE + '/', true);
       if (repo) await shoot(ctxs, 'qg-repo', repo, true);
-      else { errors++; console.log('FAIL no repository visible to the smoke user'); }
+      else { errors++; console.log('FAIL fixture repo missing and could not be created'); }
       await shoot(ctxs, 'qg-settings', BASE + '/user/settings', true);
       for (const u of extra.filter(u => new URL(u).origin === BASE)) await shoot(ctxs, 'url-' + slug(u), u, true);
       for (const c of Object.values(ctxs)) await c.close();

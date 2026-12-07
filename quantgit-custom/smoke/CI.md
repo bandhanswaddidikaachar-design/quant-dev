@@ -27,7 +27,7 @@ gh run download <run-id> -R quantrinitylab/quant-dev -D C:\Users\arpita\AppData\
 ## Suites
 
 - `shots` (`qg_shots.js`): every page at 375x812 (iPhone UA, touch, 2x) and 1440x900.
-  Pages: QuantGit `/user/login` logged out; QuantGit home, the first repo of qg-smoketest
+  Pages: QuantGit `/user/login` logged out; QuantGit home, the private fixture repo `qg-smoketest/qg-smoke-fixture` (created on first run, kept)
   and `/user/settings` logged in; https://ai.quantrinity.in, https://mail.quantrinity.in and
   https://quantzing.quantrinity.in. `urls` adds more pages, limited to `https://*.quantrinity.in`.
   The artifact is `browser-smoke-shots-<run-id>` (PNG files plus `report.json`) and is kept for 7 days.
@@ -54,6 +54,6 @@ To rotate, pipe the value from `.secrets\quantgit-smoketest.txt` into
 - `FAIL could not map every passkey row; refusing to delete`: the security settings HTML changed;
   update the regex in `qg_passkey_cleanup.py`.
 - `FAIL smoke passkeys remain`: delete them with `python qg_passkey_cleanup.py delete` (it signs in over HTTP, no browser).
-- `FAIL no repository visible to the smoke user`: qg-smoketest owns no repo and explore is empty.
+- `FAIL fixture repo missing and could not be created`: the /repo/create form changed or repo creation is disabled for the user.
 
 Local runs still work (the scripts fall back to the `.secrets` file), but on the laptop use CI.
