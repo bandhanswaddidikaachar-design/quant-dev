@@ -12,8 +12,14 @@ gh workflow run browser-smoke.yml -R quantrinitylab/quant-dev -f suite=all
 # optional: -f suite=shots | passkey, -f urls="https://git.quantrinity.in/explore/repos"
 ```
 
-Before merge, push to the branch `agent/browser-smoke`; every push there runs `suite=all`.
+Before merge, push to the branch `agent/browser-smoke` (or the review branch
+`agent/browser-smoke-review`); every push there runs `suite=all`. Drop the `push:` block
+from the workflow when merging to main.
 A weekly run happens on Monday at 04:17 UTC.
+
+Dependencies are pinned by `package-lock.json` (sha512) and installed with `npm ci`.
+To bump Playwright, change both files in one commit and take the hashes from
+`https://registry.npmjs.org/<pkg>/<version>` (`dist.integrity`).
 
 Watch and fetch the result:
 
@@ -32,7 +38,9 @@ gh run download <run-id> -R quantrinitylab/quant-dev -D C:\Users\arpita\AppData\
   https://quantzing.quantrinity.in. `urls` adds more pages, limited to `https://*.quantrinity.in`.
   The artifact is `browser-smoke-shots-<run-id>` (PNG files plus `report.json`) and is kept for 7 days.
   The log and the job summary flag horizontal overflow and visible "Gitea" text per page.
-  The script never opens token, key, security, hook, secret or admin pages, including after a redirect.
+  The script never opens token, key, security, hook, secret, admin or `/api/v1` pages, including after a
+  redirect. Paths are checked after percent-decoding and collapsing `//`. Extra URLs with a port or
+  `user:password@` are skipped. The run fails if the fixture repo is visible to a logged-out visitor.
 - `passkey` (`qg_passkey_test.js`, then `qg_passkey_cleanup.py delete` with `if: always()`):
   signs in with password and TOTP, registers a passkey on a CDP WebAuthn virtual authenticator,
   clears cookies, signs in with the passkey and checks that `/user/settings` loads.
@@ -45,6 +53,7 @@ The passkey steps run even when a screenshot step fails.
 ## Secrets
 
 Repo secrets: `QG_SMOKE_USERNAME`, `QG_SMOKE_PASSWORD`, `QG_SMOKE_TOTP_SECRET`.
+They are set only on the three steps that sign in, not on the install or upload steps.
 The scripts mask the values and every generated TOTP code with `::add-mask::`.
 To rotate, pipe the value from `.secrets\quantgit-smoketest.txt` into
 `gh secret set NAME -R quantrinitylab/quant-dev` on stdin; never echo it.

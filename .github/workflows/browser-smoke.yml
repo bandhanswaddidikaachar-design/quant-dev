@@ -15,8 +15,10 @@ on:
         type: string
         required: false
         default: ''
+  # Pre-merge proof runs only. Drop this whole push block when merging to main;
+  # after merge, use workflow_dispatch (see CI.md).
   push:
-    branches: [agent/browser-smoke]
+    branches: [agent/browser-smoke, agent/browser-smoke-review]
   schedule:
     - cron: '17 4 * * 1'
 
@@ -36,9 +38,8 @@ jobs:
     env:
       RUN_SHOTS: ${{ (inputs.suite || 'all') == 'all' || inputs.suite == 'shots' }}
       RUN_PASSKEY: ${{ (inputs.suite || 'all') == 'all' || inputs.suite == 'passkey' }}
-      QG_SMOKE_USERNAME: ${{ secrets.QG_SMOKE_USERNAME }}
-      QG_SMOKE_PASSWORD: ${{ secrets.QG_SMOKE_PASSWORD }}
-      QG_SMOKE_TOTP_SECRET: ${{ secrets.QG_SMOKE_TOTP_SECRET }}
+    # Smoke credentials are set only on the three steps that sign in, so npm, the
+    # Playwright/apt install and the upload action never see them.
     defaults:
       run:
         working-directory: quantgit-custom/smoke
@@ -53,12 +54,16 @@ jobs:
         run: |
           # man-db index rebuilds dominate apt time on hosted runners; skip them.
           sudo rm -f /var/lib/man-db/auto-update
-          npm install --no-audit --no-fund --ignore-scripts
-          npx playwright install --with-deps --only-shell chromium
+          # package-lock.json pins playwright + playwright-core by sha512.
+          npm ci --no-audit --no-fund --ignore-scripts
+          ./node_modules/.bin/playwright install --with-deps --only-shell chromium
       - name: Screenshots (375x812 mobile + 1440x900)
         if: env.RUN_SHOTS == 'true'
         env:
           SHOT_URLS: ${{ inputs.urls }}
+          QG_SMOKE_USERNAME: ${{ secrets.QG_SMOKE_USERNAME }}
+          QG_SMOKE_PASSWORD: ${{ secrets.QG_SMOKE_PASSWORD }}
+          QG_SMOKE_TOTP_SECRET: ${{ secrets.QG_SMOKE_TOTP_SECRET }}
         run: node qg_shots.js "$RUNNER_TEMP/shots"
       - name: Upload screenshots
         if: always() && env.RUN_SHOTS == 'true'
@@ -70,7 +75,15 @@ jobs:
           if-no-files-found: warn
       - name: Passkey smoke (CDP virtual authenticator)
         if: (success() || failure()) && env.RUN_PASSKEY == 'true'
+        env:
+          QG_SMOKE_USERNAME: ${{ secrets.QG_SMOKE_USERNAME }}
+          QG_SMOKE_PASSWORD: ${{ secrets.QG_SMOKE_PASSWORD }}
+          QG_SMOKE_TOTP_SECRET: ${{ secrets.QG_SMOKE_TOTP_SECRET }}
         run: node qg_passkey_test.js
       - name: Delete smoke passkeys
         if: always() && env.RUN_PASSKEY == 'true'
+        env:
+          QG_SMOKE_USERNAME: ${{ secrets.QG_SMOKE_USERNAME }}
+          QG_SMOKE_PASSWORD: ${{ secrets.QG_SMOKE_PASSWORD }}
+          QG_SMOKE_TOTP_SECRET: ${{ secrets.QG_SMOKE_TOTP_SECRET }}
         run: python3 qg_passkey_cleanup.py delete

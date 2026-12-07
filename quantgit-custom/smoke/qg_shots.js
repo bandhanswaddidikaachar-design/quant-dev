@@ -21,8 +21,31 @@ const DENY = [
   /\/settings\/(keys|hooks|actions|secrets|variables|applications|deploy_keys)/i,
   /\/(-\/)?(admin)(\/|$)/i,
   /token|secret|ssh|gpg|apikey|api_key|passkey|webauthn/i,
+  /^\/api\/v\d/i,
 ];
-const denied = u => DENY.some(re => re.test(new URL(u).pathname + new URL(u).search));
+// Gitea collapses repeated slashes and the router sees decoded paths, so check the same
+// canonical form: percent-decoded until stable (catches %25 double encoding), "//" collapsed,
+// lower case. Undecodable or still-encoded paths are denied.
+function decodeAll(s) {
+  for (let i = 0; i < 4; i++) {
+    const d = decodeURIComponent(s);
+    if (d === s) return s;
+    s = d;
+  }
+  throw new Error('too deeply encoded');
+}
+function canonical(u) {
+  const p = new URL(u);
+  try {
+    return (decodeAll(p.pathname).replace(/[\\/]+/g, '/') + decodeAll(p.search)).toLowerCase();
+  } catch (e) {
+    return null;
+  }
+}
+const denied = u => {
+  const c = canonical(u);
+  return c === null || DENY.some(re => re.test(c));
+};
 
 function extraUrls() {
   return (process.env.SHOT_URLS || '').split(/[\s,]+/).filter(Boolean).filter(u => {
@@ -30,6 +53,10 @@ function extraUrls() {
     try { p = new URL(u); } catch (e) { console.log(`SKIP invalid url (${u.length} chars)`); return false; }
     if (p.protocol !== 'https:' || !(p.hostname === 'quantrinity.in' || p.hostname.endsWith('.quantrinity.in'))) {
       console.log(`SKIP ${p.hostname}: only https://*.quantrinity.in is allowed`);
+      return false;
+    }
+    if (p.port || p.username || p.password) {
+      console.log(`SKIP ${p.hostname}: ports and user:password@ are not allowed`);
       return false;
     }
     return true;
@@ -144,6 +171,18 @@ async function fixtureRepo(page, s) {
       await shoot(ctxs, 'qg-settings', BASE + '/user/settings', true);
       for (const u of extra.filter(u => new URL(u).origin === BASE)) await shoot(ctxs, 'url-' + slug(u), u, true);
       for (const c of Object.values(ctxs)) await c.close();
+      // The fixture must stay private: a logged-out visitor has to get 404.
+      if (repo) {
+        const anon = await browser.newContext();
+        try {
+          const r = await (await anon.newPage()).goto(repo);
+          const st = r ? r.status() : 0;
+          if (st !== 404) { errors++; console.log(`FAIL fixture repo is visible logged out (HTTP ${st}); make it private`); }
+          else console.log('PASS fixture repo is private (404 logged out)');
+        } finally {
+          await anon.close();
+        }
+      }
     }
     await loginCtx.close();
   } finally {
