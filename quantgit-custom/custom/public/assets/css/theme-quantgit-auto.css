@@ -1,0 +1,8 @@
+/* QuantGit Auto theme: follows the OS colour scheme. */
+@import "./theme-quantgit-light.css" (prefers-color-scheme: light);
+@import "./theme-quantgit-dark.css" (prefers-color-scheme: dark);
+
+gitea-theme-meta-info {
+  --theme-display-name: "Auto";
+  --theme-color-scheme: "auto";
+}

@@ -22,8 +22,12 @@ try {
   if ($LASTEXITCODE -ne 0) { throw 'tar failed' }
   # Private (0700) per-run upload dir, so no other VM user can swap the bundle or
   # apply.sh between upload and the root run.
-  $remote = (& ssh.exe @sshOpts $VmHost 'mktemp -d /tmp/qg-deploy.XXXXXXXX' | Select-Object -First 1)
-  if ($LASTEXITCODE -ne 0 -or $remote -notmatch '^/tmp/qg-deploy\.[A-Za-z0-9]{8}$') { throw 'remote mktemp failed' }
+  # Collect all output before taking the first line: Select-Object -First 1 stops the
+  # pipeline early, which kills ssh.exe and leaves $LASTEXITCODE at -1.
+  $mk = @(& ssh.exe @sshOpts $VmHost 'mktemp -d /tmp/qg-deploy.XXXXXXXX')
+  $mkExit = $LASTEXITCODE
+  $remote = if ($mk.Count -gt 0) { "$($mk[0])".Trim() } else { '' }
+  if ($mkExit -ne 0 -or $remote -notmatch '^/tmp/qg-deploy\.[A-Za-z0-9]{8}$') { throw "remote mktemp failed (exit $mkExit)" }
   & scp.exe @sshOpts $bundle (Join-Path $root 'ops\apply.sh') "${VmHost}:$remote/"
   if ($LASTEXITCODE -ne 0) { throw 'scp failed' }
   $mode = if ($Check) { '--check' } else { '' }
