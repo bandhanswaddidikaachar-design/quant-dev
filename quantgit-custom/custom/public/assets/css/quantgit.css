@@ -285,3 +285,39 @@
 .qg-auth .qg-auth-stack svg {
   color: var(--color-text-light-2);
 }
+
+/* OAuth/OIDC provider buttons: full-width primary action, icon left, label
+   centered, 42px tall, 8px radius. Uses the same green primary tokens as the
+   password submit button so "Sign in with QuantMail" stays prominent above
+   the password form's divider. */
+.qg-auth .ui.button.external-login-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 42px;
+  margin: 0;
+  padding: 9px 44px;
+  border: 1px solid var(--qg-btn-primary-border, transparent);
+  border-radius: 8px;
+  background: var(--qg-btn-primary, var(--color-primary));
+  color: #ffffff;
+  font-weight: 500;
+  text-align: center;
+}
+.qg-auth .ui.button.external-login-link:hover,
+.qg-auth .ui.button.external-login-link:focus {
+  background: var(--qg-btn-primary-hover, var(--color-primary-hover));
+  color: #ffffff;
+}
+.qg-auth .ui.button.external-login-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.qg-auth .ui.button.external-login-link img {
+  position: absolute;
+  left: 14px;
+  width: 20px;
+  height: 20px;
+}

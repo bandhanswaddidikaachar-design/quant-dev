@@ -107,6 +107,7 @@ chmod 750 "$INI_DIR"
 # 4. Ops scripts and timers
 install -o root -g root -m 755 "$STAGE/ops/quantgit-health.sh" /usr/local/sbin/quantgit-health.sh
 install -o root -g root -m 755 "$STAGE/ops/quantgit-backup.sh" /usr/local/sbin/quantgit-backup.sh
+install -o root -g root -m 755 "$STAGE/ops/quantid-auth-source.sh" /usr/local/sbin/quantid-auth-source.sh
 install -d -o git -g git -m 700 /var/backups/quantgit-dumps
 for u in quantgit-health.service quantgit-health.timer quantgit-backup.service quantgit-backup.timer; do
   install -o root -g root -m 644 "$STAGE/ops/systemd/$u" "/etc/systemd/system/$u"

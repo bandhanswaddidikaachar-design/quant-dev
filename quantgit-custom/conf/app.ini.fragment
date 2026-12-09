@@ -2,11 +2,38 @@
 # Only the keys listed here are set; every other key, including secrets, is left untouched.
 
 [service]
-; Invite-only: administrators create accounts (Site Administration > User Accounts).
-DISABLE_REGISTRATION = true
+; New accounts come only from "Sign in with QuantMail": the first OIDC sign-in
+; auto-registers the user (see [oauth2_client]). Local self-signup stays closed.
+; SignUpPost returns 403 when AllowOnlyExternalRegistration is true even though
+; DisableRegistration is false (routers/web/auth/auth.go:560), and the signup
+; template shows the disabled message (auth.go:537).
+DISABLE_REGISTRATION = false
+ALLOW_ONLY_EXTERNAL_REGISTRATION = true
+; Do not advertise the local Register link: /user/sign_up is closed above.
+; service.go:165 would already default this to false; set it explicitly.
+SHOW_REGISTRATION_BUTTON = false
 REQUIRE_SIGNIN_VIEW = true
 ENABLE_PASSKEY_AUTHENTICATION = true
 DEFAULT_KEEP_EMAIL_PRIVATE = true
+
+[oauth2_client]
+; Quant ID (QuantMail OIDC) auto-registers every QuantMail user on first sign-in.
+; Org and repo access stays invite-based through organization membership.
+ENABLE_AUTO_REGISTRATION = true
+; Claim used for the QuantGit username: the QuantMail handle.
+USERNAME = preferred_username
+; "auto" is unsafe across systems: oauth2IdentityMatchesUser treats a username
+; match alone as the same person (routers/web/auth/auth.go:450), so a QuantMail
+; handle "x" could take over the existing QuantGit user "x". "login" makes an
+; existing user enter their QuantGit password once to link the account.
+ACCOUNT_LINKING = login
+; Quant ID delivers email_verified=true; no extra confirmation mail is needed.
+REGISTER_EMAIL_CONFIRM = false
+; Do not overwrite the QuantGit avatar with the provider picture.
+UPDATE_AVATAR = false
+; goth's openidConnect provider appends "openid" when it is absent, so the
+; effective scope sent to Quant ID is "email profile openid".
+OPENID_CONNECT_SCOPES = email profile
 
 [security]
 MIN_PASSWORD_LENGTH = 12
