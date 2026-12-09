@@ -214,6 +214,16 @@
 .page-content.qg-auth > .ui.grid > .column {
   max-width: 340px;
 }
+/* Upstream .ui.container subtracts 2*32px of page margin and centres with
+   auto margins. Inside the fixed 340px auth column that shrinks the sign-in
+   form and provider buttons to ~175px, which makes the absolutely positioned
+   provider icon overlap the centred label on "Sign in with QuantMail".
+   Fill the column instead. */
+.qg-auth .ui.container.fluid {
+  max-width: 100%;
+  margin-left: 0;
+  margin-right: 0;
+}
 .qg-auth-brand {
   display: flex;
   flex-direction: column;
