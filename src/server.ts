@@ -45,6 +45,14 @@ import {
   type StoreListingKind,
 } from './quant-store.js';
 import { renderQuantDevHtml } from './quant-dev-ui.js';
+import { runPullRequestReview, type DiffFileInput } from './review/open-code-review.js';
+import {
+  AutonomousWorkItemWorker,
+  WorkItemError,
+  type IncomingGitEvent,
+  type WorkItemExecutionPlan,
+} from './workitems/work-item-worker.js';
+import os from 'node:os';
 
 export interface QuantDevMcpToolDescriptor {
   readonly name: 'git_search_repos' | 'git_dispatch_agent' | 'git_merge_pr';
@@ -320,6 +328,11 @@ export function createQuantDevServer(deps: QuantDevServerDeps = {}): QuantDevSer
   const agentOrchestrator = deps.agentOrchestrator ?? new CodingAgentOrchestrator(gitHub, { now });
   const store = deps.store ?? new QuantStoreService({ gitHub, now });
   const mcpApprovals = deps.mcpApprovals ?? new McpApprovalRegistry(now);
+  const workItemWorker = new AutonomousWorkItemWorker({
+    workspaceRoot: path.join(os.tmpdir(), 'quant-dev-workitems'),
+    receiptSigningKey:
+      process.env.QUANT_WORKITEM_RECEIPT_KEY ?? 'quant-dev-local-ephemeral-receipt-key-012345',
+  });
 
   const server = createServer(async (req, res) => {
     const method = req.method ?? 'GET';
@@ -681,6 +694,25 @@ export function createQuantDevServer(deps: QuantDevServerDeps = {}): QuantDevSer
         return;
       }
 
+      // POST /v1/review/pr — Deterministic open-code-review pipeline
+      if (method === 'POST' && pathname === '/v1/review/pr') {
+        const body = await readJsonBody<{ files?: DiffFileInput[]; advisoryThreshold?: number }>(req);
+        const files = Array.isArray(body.files) ? body.files : [];
+        const review = await runPullRequestReview(files, {
+          advisoryThreshold: typeof body.advisoryThreshold === 'number' ? body.advisoryThreshold : undefined,
+        });
+        sendJson(res, 200, { review });
+        return;
+      }
+
+      // POST /v1/workitems/events — Autonomous issue->PR draft worker (always stops at human approval)
+      if (method === 'POST' && pathname === '/v1/workitems/events') {
+        const body = await readJsonBody<{ event: IncomingGitEvent; plan: WorkItemExecutionPlan }>(req);
+        const record = await workItemWorker.processEvent(body.event, body.plan);
+        sendJson(res, record.state === 'AWAITING_HUMAN_APPROVAL' ? 201 : 422, { workItem: record });
+        return;
+      }
+
       sendJson(res, 404, {
         error: { code: 'NOT_FOUND', message: `Route ${method} ${pathname} not found` },
       });
@@ -697,6 +729,10 @@ export function createQuantDevServer(deps: QuantDevServerDeps = {}): QuantDevSer
             ...(err.details ? { details: err.details } : {}),
           },
         });
+        return;
+      }
+      if (err instanceof WorkItemError) {
+        sendJson(res, 403, { error: { code: err.code, message: err.message } });
         return;
       }
 

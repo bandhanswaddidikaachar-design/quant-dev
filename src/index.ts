@@ -93,3 +93,79 @@ export {
   type QuantDevServerDeps,
   type QuantDevServerInstance,
 } from './server.js';
+
+export {
+  HarnessError,
+  SingleHarnessRegistry,
+  revalidateHarnesses,
+  type AgentHarness,
+  type HarnessCapabilities,
+  type HarnessErrorCode,
+  type HarnessResult,
+  type HarnessRunOptions,
+  type RevalidationReport,
+  type RevalidationTaskScore,
+  type WorkTask,
+} from './harness/agent-harness.js';
+
+export {
+  CANONICAL_QUANT_V1_ENDPOINT,
+  OpenCodeHarnessAdapter,
+  type OpenCodeAdapterOptions,
+} from './harness/opencode-adapter.js';
+
+export {
+  compareExperiments,
+  runHarnessExperiment,
+  type ExperimentComparison,
+  type ExperimentRunEvidence,
+  type HarnessExperimentSpec,
+} from './harness/better-harness.js';
+
+export {
+  AcpxBridge,
+  AcpxBridgeError,
+  signScopedRepoGrant,
+  type AcpxErrorCode,
+  type AcpxSessionConfig,
+  type AcpxSessionRecord,
+  type ScopedRepoGrant,
+  type ScopedRepoGrantPayload,
+} from './bridge/acpx-bridge.js';
+
+export {
+  ClawpatchError,
+  ClawpatchReviewer,
+  signFindingApproval,
+  signTestReceipt,
+  type AppliedFindingPatch,
+  type ClawpatchErrorCode,
+  type FindingFixProposal,
+  type PatchHunk,
+  type ReviewFinding,
+  type TestReceipt,
+} from './review/clawpatch.js';
+
+export {
+  redactSecretsInComment,
+  runPullRequestReview,
+  type DiffFileInput,
+  type LlmReviewSuggestion,
+  type PullRequestReviewResult,
+  type ReviewComment,
+  type ReviewPipelineOptions,
+} from './review/open-code-review.js';
+
+export {
+  AutonomousWorkItemWorker,
+  WorkItemError,
+  canonicalizeBranchRef,
+  signWorkItemReceipt,
+  type IncomingGitEvent,
+  type SignedWorkItemReceipt,
+  type WorkItemAuditEntry,
+  type WorkItemErrorCode,
+  type WorkItemExecutionPlan,
+  type WorkItemRecord,
+  type WorkItemState,
+} from './workitems/work-item-worker.js';
