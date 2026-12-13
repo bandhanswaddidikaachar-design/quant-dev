@@ -1,16 +1,21 @@
-/* QuantGit visual overlay for Gitea 28.4.0 (gitea-light / gitea-dark / gitea-auto).
+/* QuantGit visual overlay for Gitea 28.4.0 (quantgit-dark / quantgit-auto / quantgit-light).
    Loaded after the theme CSS via custom/header.tmpl. Overrides theme variables
-   with GitHub Primer-like values; component rules are kept to a minimum. */
+   with Quant Obsidian + GitHub Primer values and styles auth, home, and error views. */
 
 :root {
   --fonts-override: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
   --border-radius: 6px;
   --border-radius-medium: 6px;
+  --border-radius-large: 10px;
+  --qg-accent: #ff7a00;
+  --qg-accent-soft: #ff7a001f;
+  --qg-accent-border: #ff7a0059;
 }
 
 /* ---------- Light ---------- */
 :root[data-theme="quantgit-light"],
 :root[data-theme="gitea-light"] {
+  color-scheme: light;
   --color-primary: #0969da;
   --color-primary-contrast: #ffffff;
   --color-primary-dark-1: #0860c4;
@@ -27,6 +32,7 @@
   --color-primary-alpha-80: #0969dacc;
   --color-primary-alpha-90: #0969dae6;
   --color-secondary: #d1d9e0;
+  --color-secondary-dark-1: #bfc8d1;
   --color-body: #ffffff;
   --color-box-header: #f6f8fa;
   --color-box-body: #ffffff;
@@ -50,11 +56,18 @@
   --qg-btn-primary-hover: #1c8139;
   --qg-btn-primary-border: #1f232826;
   --qg-auth-box: #f6f8fa;
+  --qg-card-bg: #f6f8fa;
+  --qg-card-border: #d1d9e0;
+  --qg-surface-elevated: #ffffff;
+  --qg-accent: #d96400;
+  --qg-accent-soft: #ff7a0014;
+  --qg-accent-border: #d9640040;
 }
 
-/* ---------- Dark ---------- */
+/* ---------- Dark (Quant Obsidian + Primer) ---------- */
 :root[data-theme="quantgit-dark"],
 :root[data-theme="gitea-dark"] {
+  color-scheme: dark;
   --color-primary: #4493f8;
   --color-primary-contrast: #ffffff;
   --color-primary-dark-1: #5ca1f9;
@@ -70,9 +83,10 @@
   --color-primary-alpha-70: #4493f8b3;
   --color-primary-alpha-80: #4493f8cc;
   --color-primary-alpha-90: #4493f8e6;
-  --color-secondary: #3d444d;
-  --color-body: #0d1117;
-  --color-box-header: #151b23;
+  --color-secondary: #1c1f26;
+  --color-secondary-dark-1: #30363d;
+  --color-body: #090a0e;
+  --color-box-header: #111318;
   --color-box-body: #0d1117;
   --color-box-body-highlight: #161b22;
   --color-text-dark: #f0f6fc;
@@ -81,27 +95,35 @@
   --color-text-light-1: #9198a1;
   --color-text-light-2: #848d97;
   --color-text-light-3: #7d8590;
-  --color-nav-bg: #010409;
-  --color-secondary-nav-bg: #010409;
-  --color-footer: #0d1117;
-  --color-menu: #151b23;
-  --color-card: #151b23;
-  --color-button: #212830;
-  --color-secondary-bg: #151b23;
+  --color-nav-bg: #06070a;
+  --color-nav-hover-bg: #161b22;
+  --color-secondary-nav-bg: #0b0d12;
+  --color-footer: #090a0e;
+  --color-menu: #111318;
+  --color-card: #111318;
+  --color-button: #161b22;
+  --color-secondary-bg: #161b22;
   --color-input-background: #0d1117;
-  --color-input-border: #3d444d;
+  --color-input-border: #30363d;
   --color-code-bg: #0d1117;
-  --color-timeline: #3d444d;
+  --color-timeline: #30363d;
   --qg-btn-primary: #238636;
   --qg-btn-primary-hover: #29903b;
   --qg-btn-primary-border: #f0f6fc1a;
-  --qg-auth-box: #151b23;
+  --qg-auth-box: #111318;
+  --qg-card-bg: #111318;
+  --qg-card-border: #30363d;
+  --qg-surface-elevated: #161b22;
+  --qg-accent: #ff7a00;
+  --qg-accent-soft: #ff7a001f;
+  --qg-accent-border: #ff7a0059;
 }
 
 /* ---------- Auto: same values, chosen by the OS colour scheme ---------- */
 @media (prefers-color-scheme: light) {
   :root[data-theme="quantgit-auto"],
   :root[data-theme="gitea-auto"] {
+    color-scheme: light;
     --color-primary: #0969da;
     --color-primary-contrast: #ffffff;
     --color-primary-dark-1: #0860c4;
@@ -118,6 +140,7 @@
     --color-primary-alpha-80: #0969dacc;
     --color-primary-alpha-90: #0969dae6;
     --color-secondary: #d1d9e0;
+    --color-secondary-dark-1: #bfc8d1;
     --color-body: #ffffff;
     --color-box-header: #f6f8fa;
     --color-box-body: #ffffff;
@@ -141,11 +164,18 @@
     --qg-btn-primary-hover: #1c8139;
     --qg-btn-primary-border: #1f232826;
     --qg-auth-box: #f6f8fa;
+    --qg-card-bg: #f6f8fa;
+    --qg-card-border: #d1d9e0;
+    --qg-surface-elevated: #ffffff;
+    --qg-accent: #d96400;
+    --qg-accent-soft: #ff7a0014;
+    --qg-accent-border: #d9640040;
   }
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="quantgit-auto"],
   :root[data-theme="gitea-auto"] {
+    color-scheme: dark;
     --color-primary: #4493f8;
     --color-primary-contrast: #ffffff;
     --color-primary-dark-1: #5ca1f9;
@@ -161,9 +191,10 @@
     --color-primary-alpha-70: #4493f8b3;
     --color-primary-alpha-80: #4493f8cc;
     --color-primary-alpha-90: #4493f8e6;
-    --color-secondary: #3d444d;
-    --color-body: #0d1117;
-    --color-box-header: #151b23;
+    --color-secondary: #1c1f26;
+    --color-secondary-dark-1: #30363d;
+    --color-body: #090a0e;
+    --color-box-header: #111318;
     --color-box-body: #0d1117;
     --color-box-body-highlight: #161b22;
     --color-text-dark: #f0f6fc;
@@ -172,30 +203,49 @@
     --color-text-light-1: #9198a1;
     --color-text-light-2: #848d97;
     --color-text-light-3: #7d8590;
-    --color-nav-bg: #010409;
-    --color-secondary-nav-bg: #010409;
-    --color-footer: #0d1117;
-    --color-menu: #151b23;
-    --color-card: #151b23;
-    --color-button: #212830;
-    --color-secondary-bg: #151b23;
+    --color-nav-bg: #06070a;
+    --color-nav-hover-bg: #161b22;
+    --color-secondary-nav-bg: #0b0d12;
+    --color-footer: #090a0e;
+    --color-menu: #111318;
+    --color-card: #111318;
+    --color-button: #161b22;
+    --color-secondary-bg: #161b22;
     --color-input-background: #0d1117;
-    --color-input-border: #3d444d;
+    --color-input-border: #30363d;
     --color-code-bg: #0d1117;
-    --color-timeline: #3d444d;
+    --color-timeline: #30363d;
     --qg-btn-primary: #238636;
     --qg-btn-primary-hover: #29903b;
     --qg-btn-primary-border: #f0f6fc1a;
-    --qg-auth-box: #151b23;
+    --qg-auth-box: #111318;
+    --qg-card-bg: #111318;
+    --qg-card-border: #30363d;
+    --qg-surface-elevated: #161b22;
+    --qg-accent: #ff7a00;
+    --qg-accent-soft: #ff7a001f;
+    --qg-accent-border: #ff7a0059;
   }
 }
 
-/* ---------- Components ---------- */
-/* GitHub uses green for the primary action and blue for links/accent. */
+/* ---------- Global Surfaces & Components ---------- */
+img, video {
+  max-width: 100%;
+}
+
+#navbar {
+  border-bottom: 1px solid var(--qg-card-border, var(--color-secondary-dark-1));
+}
+
+.page-footer {
+  border-top: 1px solid var(--qg-card-border, var(--color-secondary-dark-1));
+}
+
 .ui.primary.button,
 .ui.primary.buttons .button {
   background: var(--qg-btn-primary, var(--color-primary));
   color: #ffffff;
+  font-weight: 600;
   box-shadow: inset 0 0 0 1px var(--qg-btn-primary-border, transparent);
 }
 .ui.primary.button:hover,
@@ -210,15 +260,197 @@
   box-shadow: 0 0 0 1px var(--color-primary) inset;
 }
 
-/* ---------- Auth pages (signin, twofa, twofa_scratch, webauthn, forgot_passwd, reset_passwd overrides) ---------- */
-.page-content.qg-auth > .ui.grid > .column {
-  max-width: 340px;
+:is(a, button, .ui.button):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
-/* Upstream .ui.container subtracts 2*32px of page margin and centres with
-   auto margins. Inside the fixed 340px auth column that shrinks the sign-in
-   form and provider buttons to ~175px, which makes the absolutely positioned
-   provider icon overlap the centred label on "Sign in with QuantMail".
-   Fill the column instead. */
+
+/* Subtle Quant accent on active repository/user navigation tabs */
+.repo-nav .overflow-menu-items .item.active,
+.ui.tabular.menu .active.item {
+  border-bottom-color: var(--qg-accent, #ff7a00);
+}
+
+/* ---------- Landing Page (home.tmpl) ---------- */
+.page-content.home.qg-home {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 16px 40px;
+  box-sizing: border-box;
+}
+.qg-home-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 36px 24px 32px;
+  border: 1px solid var(--qg-card-border, var(--color-secondary-dark-1));
+  border-radius: var(--border-radius-large);
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 0%, var(--qg-accent-soft, #ff7a001f), transparent 72%),
+    var(--qg-card-bg, var(--color-card));
+}
+.qg-home .logo.qg-home-logo {
+  width: 96px;
+  height: 96px;
+  max-width: 96px;
+  margin-bottom: 16px;
+  border-radius: 20px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.qg-home-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--qg-accent-border, #ff7a0059);
+  border-radius: 999px;
+  background: var(--qg-accent-soft, #ff7a001f);
+  color: var(--color-text-dark);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.qg-home-eyebrow::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--qg-accent, #ff7a00);
+}
+.qg-home .hero .qg-home-title {
+  margin: 0;
+  font-size: clamp(2.125rem, 5vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--color-text-dark);
+}
+.qg-home .hero .qg-home-subtitle {
+  margin: 10px auto 0;
+  max-width: 520px;
+  font-size: clamp(1rem, 2.2vw, 1.2rem);
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--color-text-light-1);
+}
+.qg-home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 24px;
+}
+.qg-home-actions .ui.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  margin: 0;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 15px;
+  line-height: 1.25;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+.qg-home-actions .ui.button.qg-home-cta-primary {
+  background: var(--qg-btn-primary, #238636);
+  color: #ffffff;
+  border: 1px solid var(--qg-btn-primary-border, transparent);
+}
+.qg-home-actions .ui.button.qg-home-cta-primary:hover,
+.qg-home-actions .ui.button.qg-home-cta-primary:focus-visible {
+  background: var(--qg-btn-primary-hover, #29903b);
+  color: #ffffff;
+}
+.qg-home-cta-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.qg-home-actions .ui.button.qg-home-cta-secondary {
+  background: var(--qg-surface-elevated, var(--color-button));
+  color: var(--color-text-dark);
+  border: 1px solid var(--qg-card-border, var(--color-secondary-dark-1));
+}
+.qg-home-actions .ui.button.qg-home-cta-secondary:hover,
+.qg-home-actions .ui.button.qg-home-cta-secondary:focus-visible {
+  border-color: var(--color-primary);
+  background: var(--color-hover-opaque, var(--color-box-body-highlight));
+  color: var(--color-text-dark);
+}
+.qg-home-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+.qg-home-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  min-width: 0;
+  padding: 22px 24px;
+  border: 1px solid var(--qg-card-border, var(--color-secondary-dark-1));
+  border-radius: var(--border-radius-large);
+  background: var(--qg-card-bg, var(--color-card));
+}
+.qg-home-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 14px;
+  border-radius: 8px;
+  border: 1px solid var(--qg-accent-border, #ff7a0059);
+  background: var(--qg-accent-soft, #ff7a001f);
+  color: var(--qg-accent, #ff7a00);
+}
+.qg-home-card-title {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-text-dark);
+}
+.qg-home-card-desc {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--color-text-light-1);
+}
+.qg-home-attribution {
+  margin-top: 24px;
+  font-size: 13px;
+  color: var(--color-text-light-2);
+}
+.qg-home-attribution p {
+  margin: 0;
+}
+.qg-home.home a:not(.ui.button) {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- Auth pages (signin, twofa, twofa_scratch, webauthn, forgot_passwd, reset_passwd) ---------- */
+.page-content.qg-auth > .ui.grid {
+  margin-left: 0;
+  margin-right: 0;
+  padding: 0 12px;
+}
+.page-content.qg-auth > .ui.grid > .column {
+  width: 100%;
+  max-width: 360px;
+}
 .qg-auth .ui.container.fluid {
   max-width: 100%;
   margin-left: 0;
@@ -228,36 +460,34 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
-  margin-top: 24px;
+  gap: 14px;
+  margin-top: 20px;
 }
 .qg-auth-title {
   margin: 0;
   font-size: 24px;
-  font-weight: 300;
-  letter-spacing: -0.5px;
-  color: var(--color-text);
+  font-weight: 400;
+  letter-spacing: -0.4px;
+  color: var(--color-text-dark);
+  text-align: center;
 }
-/* Hide the upstream box heading; the page title replaces it. Element-qualified so the
-   sign-in passkey box (div.ui.attached.segment.header.top) stays visible. */
 .qg-auth :is(h2, h3, h4).ui.top.attached.header {
   display: none;
 }
 .qg-auth :is(h2, h3, h4).ui.top.attached.header + .ui.attached.segment,
 .qg-auth .qg-auth-stack > .ui.attached.segment {
-  padding: 16px;
-  border: 1px solid var(--color-secondary);
+  padding: 18px;
+  border: 1px solid var(--qg-card-border, var(--color-secondary-dark-1));
   border-radius: var(--border-radius-medium);
   background: var(--qg-auth-box, var(--color-box-header));
 }
 .qg-auth .ui.form .field > label,
 .qg-auth .ui.form .field label.tw-flex-1 {
-  font-weight: 400;
+  font-weight: 500;
 }
-/* Passkey / registration box below the form. */
 .qg-auth .ui.attached.segment.header.top {
   padding: 16px;
-  border: 1px solid var(--color-secondary);
+  border: 1px solid var(--qg-card-border, var(--color-secondary-dark-1));
   border-radius: var(--border-radius-medium);
   background: transparent;
   font-size: 14px;
@@ -266,17 +496,40 @@
 .qg-auth-note {
   margin: 0;
   text-align: center;
-  font-size: 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
   color: var(--color-text-light-2);
 }
-.qg-auth .ui.form .inline.field > .ui.primary.button {
+.qg-auth-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 2px;
+  font-size: 12px;
+}
+.qg-auth-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  color: var(--color-text-light-1);
+  text-decoration: none;
+}
+.qg-auth-links a:hover,
+.qg-auth-links a:focus-visible {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+.qg-auth .ui.form .inline.field > .ui.primary.button,
+.qg-auth .ui.form .field > .ui.primary.button {
   width: 100%;
+  min-height: 44px;
   margin: 0;
 }
 .qg-auth .ui.form .inline.field:last-child {
   margin-bottom: 0;
 }
-/* WebAuthn prompt: two stacked segments read as one box. */
 .qg-auth .qg-auth-stack > .ui.attached.segment + .ui.attached.segment {
   margin-top: -1px;
   border-top-left-radius: 0;
@@ -296,24 +549,21 @@
   color: var(--color-text-light-2);
 }
 
-/* OAuth/OIDC provider buttons: full-width primary action, icon left, label
-   centered, 42px tall, 8px radius. Uses the same green primary tokens as the
-   password submit button so "Sign in with QuantMail" stays prominent above
-   the password form's divider. */
+/* OAuth/OIDC provider buttons: full-width primary action, icon left, label centered. */
 .qg-auth .ui.button.external-login-link {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 42px;
+  min-height: 44px;
   margin: 0;
-  padding: 9px 44px;
+  padding: 10px 44px;
   border: 1px solid var(--qg-btn-primary-border, transparent);
   border-radius: 8px;
   background: var(--qg-btn-primary, var(--color-primary));
   color: #ffffff;
-  font-weight: 500;
+  font-weight: 600;
   text-align: center;
 }
 .qg-auth .ui.button.external-login-link:hover,
@@ -330,4 +580,158 @@
   left: 14px;
   width: 20px;
   height: 20px;
+}
+
+/* ---------- Status Pages (404 / 500) ---------- */
+.qg-status-page {
+  padding: 24px 16px 48px;
+}
+.qg-status-card.status-page-error {
+  max-width: 540px;
+  margin: 40px auto 32px;
+  padding: 32px 24px;
+  text-align: center;
+  border: 1px solid var(--qg-card-border, var(--color-secondary-dark-1));
+  border-radius: var(--border-radius-large);
+  background: var(--qg-card-bg, var(--color-card));
+}
+.qg-status-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.qg-status-code {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--qg-accent-border, #ff7a0059);
+  background: var(--qg-accent-soft, #ff7a001f);
+  color: var(--color-text-dark);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.qg-status-code-error {
+  border-color: var(--color-error-border, #763232);
+  background: var(--color-error-bg, #322226);
+  color: var(--color-error-text, #f85149);
+}
+.qg-status-title.status-page-error-title {
+  margin: 0 0 10px;
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-text-dark);
+}
+.qg-status-desc {
+  margin: 0 auto;
+  max-width: 440px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-text-light-1);
+}
+.qg-status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 22px;
+}
+.qg-status-actions .ui.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  padding: 10px 18px;
+  border-radius: 8px;
+  text-decoration: none;
+}
+.qg-status-actions .ui.button.qg-status-secondary {
+  background: var(--qg-surface-elevated, var(--color-button));
+  color: var(--color-text-dark);
+  border: 1px solid var(--qg-card-border, var(--color-secondary-dark-1));
+}
+.qg-status-detail {
+  text-align: left;
+  padding: 14px;
+  border-radius: 8px;
+  border: 1px solid var(--color-error-border, #763232);
+  background: var(--color-box-body, #0d1117);
+  color: var(--color-text);
+  font-size: 13px;
+}
+.qg-status-meta,
+.qg-status-hint {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: var(--color-text-light-2);
+}
+
+/* ---------- Mobile Responsive & >=44px Touch Targets (375px / 390px safe) ---------- */
+@media (max-width: 720px) {
+  .qg-home-hero {
+    padding: 28px 16px 24px;
+  }
+  .qg-home-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qg-home-card {
+    padding: 18px;
+  }
+  .qg-home-actions {
+    flex-direction: column;
+  }
+  .qg-home-actions .ui.button {
+    width: 100%;
+  }
+  .qg-status-actions {
+    flex-direction: column;
+  }
+  .qg-status-actions .ui.button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 767.98px), (pointer: coarse) {
+  .navbar-left > .item,
+  .navbar-right > .item,
+  .navbar-mobile-right > .item,
+  #navbar .ui.icon.button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .page-footer .right-links > a,
+  .page-footer .ui.dropdown,
+  .qg-auth-links a,
+  .qg-auth .signin-passkey,
+  .ui.form button[type="submit"],
+  .qg-home-actions .ui.button,
+  .qg-status-actions .ui.button {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ui.form input:not([type="checkbox"]):not([type="radio"]) {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .page-footer {
+    padding: 12px 14px;
+  }
+  .page-footer .right-links {
+    min-width: 0;
+    width: 100%;
+    gap: 2px 14px;
+  }
+  .page-footer .right-links > a {
+    border-left: 0;
+    padding-left: 0;
+  }
 }

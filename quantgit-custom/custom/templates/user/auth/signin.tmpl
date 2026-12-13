@@ -1,4 +1,4 @@
-{{/* QuantGit override of Gitea 28.4.0 templates/user/auth/signin.tmpl: adds the brand block. signin_inner is upstream. */}}
+{{/* QuantGit override of Gitea 28.4.0 templates/user/auth/signin.tmpl: adds the brand block and ecosystem footer links. signin_inner is upstream. */}}
 {{template "base/head" .}}
 <div role="main" aria-label="{{.Title}}" class="page-content user signin qg-auth{{if .LinkAccountMode}} icon{{end}}">
 	<div class="ui middle very relaxed page grid">
@@ -9,7 +9,14 @@
 				<h1 class="qg-auth-title">Sign in to {{AppName}}</h1>
 			</div>
 			{{template "user/auth/signin_inner" .}}
-			<p class="qg-auth-note">New users sign in with QuantMail to get an account. Org and repo access is by invitation from an org owner.</p>
+			<p class="qg-auth-note">Sign in with QuantMail to activate your account automatically. Organization and repository access is invite-based.</p>
+			<nav class="qg-auth-links" aria-label="Quant ecosystem">
+				<a href="{{AssetUrlPrefix}}/licenses.txt">{{ctx.Locale.Tr "licenses"}}</a>
+				<a href="https://quantmail.in" target="_blank" rel="noopener">QuantMail</a>
+				<a href="https://ai.quantrinity.in" target="_blank" rel="noopener">Quanty AI</a>
+				<a href="https://quantzing.quantrinity.in" target="_blank" rel="noopener">QuantZing</a>
+				<a href="https://cooks.quantrinity.in" target="_blank" rel="noopener">QuantCooks</a>
+			</nav>
 		</div>
 	</div>
 </div>

@@ -1,0 +1,43 @@
+{{template "base/head" .}}
+<div role="main" aria-label="{{if .IsSigned}}{{ctx.Locale.Tr "dashboard"}}{{else}}{{ctx.Locale.Tr "home_title"}}{{end}}" class="page-content home qg-home">
+	<section class="qg-home-hero">
+		<img class="logo qg-home-logo" width="112" height="112" src="{{AssetUrlPrefix}}/img/logo.svg" alt="{{ctx.Locale.Tr "logo"}}">
+		<div class="hero">
+			<span class="qg-home-eyebrow">Quantrinity Engineering</span>
+			<h1 class="ui icon header title tw-text-balance qg-home-title">
+				{{AppName}}
+			</h1>
+			<h2 class="tw-text-balance qg-home-subtitle">Private Git hosting for Quantrinity</h2>
+		</div>
+		<div class="qg-home-actions">
+			<a class="ui primary button qg-home-cta-primary" href="{{AppSubUrl}}/user/oauth2/QuantMail" rel="nofollow">
+				<img class="qg-home-cta-icon" src="{{AssetUrlPrefix}}/img/quantmail.svg" width="20" height="20" alt="" aria-hidden="true">
+				<span>Continue with QuantMail</span>
+			</a>
+			<a class="ui button qg-home-cta-secondary" href="{{AppSubUrl}}/user/login" rel="nofollow">
+				{{svg "octicon-passkey-fill" 18}}
+				<span>Sign in with password or passkey</span>
+			</a>
+		</div>
+	</section>
+	<section class="qg-home-grid" aria-label="Platform highlights">
+		<article class="qg-home-card">
+			<div class="qg-home-card-icon" aria-hidden="true">{{svg "octicon-repo" 22}}</div>
+			<h2 class="qg-home-card-title">Repositories</h2>
+			<p class="qg-home-card-desc tw-text-balance">
+				Host code, issues and pull requests on infrastructure we run ourselves.
+			</p>
+		</article>
+		<article class="qg-home-card">
+			<div class="qg-home-card-icon" aria-hidden="true">{{svg "octicon-shield-lock" 22}}</div>
+			<h2 class="qg-home-card-title">QuantMail SSO &amp; Passkeys</h2>
+			<p class="qg-home-card-desc tw-text-balance">
+				Sign in with QuantMail to activate your account automatically. Organization and repository access is invite-based.
+			</p>
+		</article>
+	</section>
+	<div class="center qg-home-attribution">
+		<p>QuantGit is based on Gitea, used under the MIT License. See <a href="{{AssetUrlPrefix}}/licenses.txt">{{ctx.Locale.Tr "licenses"}}</a>.</p>
+	</div>
+</div>
+{{template "base/footer" .}}

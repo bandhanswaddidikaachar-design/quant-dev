@@ -1,0 +1,83 @@
+{{/* QuantGit override of Gitea 28.4.0 templates/status/500.tmpl.
+* Keeps minimal template dependencies to avoid triggering new panics:
+* base template functions: AppName, AssetUrlPrefix, AssetURI, AppSubUrl, AppVer
+* ctx.Locale
+* .Flash
+* .ErrorMsg
+* .SignedUser (optional)
+*/}}
+<!DOCTYPE html>
+<html lang="{{ctx.Locale.Lang}}" data-theme="{{ctx.CurrentWebTheme.InternalName}}">
+<head>
+	{{ctx.HeadMetaContentSecurityPolicy}}
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Internal Server Error - {{AppName}}</title>
+	<link rel="icon" href="{{AssetUrlPrefix}}/img/favicon.svg" type="image/svg+xml">
+	<link rel="alternate icon" href="{{AssetUrlPrefix}}/img/favicon.png" type="image/png">
+	{{template "base/head_style" .}}
+	{{template "custom/header" .}}
+</head>
+<body>
+	<div class="full height">
+		<nav class="ui secondary menu" aria-label="{{ctx.Locale.Tr "aria.navbar"}}">
+			<div class="ui container tw-flex tw-items-center">
+				<div class="item tw-flex-1">
+					<a class="tw-inline-flex tw-items-center tw-gap-2" href="{{AppSubUrl}}/" aria-label="{{ctx.Locale.Tr "home_title"}}">
+						<img width="30" height="30" src="{{AssetUrlPrefix}}/img/logo.svg" alt="{{ctx.Locale.Tr "logo"}}" aria-hidden="true">
+						<span class="tw-font-semibold">{{AppName}}</span>
+					</a>
+				</div>
+				<div class="item">
+					<button type="button" class="ui icon button disabled" aria-label="{{ctx.Locale.Tr "home.nav_menu"}}">{{svg "octicon-three-bars"}}</button>{{/* a fake button to make the UI look balanced */}}
+				</div>
+			</div>
+		</nav>
+		<div class="divider tw-my-0"></div>
+		<div role="main" class="page-content status-page-500 qg-status-page">
+			<div class="ui container">
+				{{template "base/alert" .}}
+				<div class="status-page-error qg-status-card">
+					<div class="qg-status-brand">
+						<img src="{{AssetUrlPrefix}}/img/logo.svg" width="40" height="40" alt="{{AppName}}">
+						<span class="qg-status-code qg-status-code-error">500</span>
+					</div>
+					<h1 class="status-page-error-title qg-status-title">Internal server error</h1>
+					<p class="qg-status-desc">{{AppName}} encountered an unexpected error while processing this request.</p>
+					<div class="qg-status-actions">
+						<a class="ui primary button qg-status-cta" href="{{AppSubUrl}}/">
+							{{svg "octicon-home" 16}}
+							<span>Back to {{AppName}}</span>
+						</a>
+					</div>
+					{{if .ErrorMsg}}
+					<div class="qg-status-detail tw-mt-6">
+						<p class="tw-font-medium tw-mb-2">{{ctx.Locale.Tr "error.occurred"}}:</p>
+						<pre class="tw-whitespace-pre-wrap tw-wrap-anywhere">{{.ErrorMsg}}</pre>
+					</div>
+					{{end}}
+					<div class="tw-mt-6 tw-text-center">
+						{{if or (and .SignedUser .SignedUser.IsAdmin) .ShowFooterVersion}}<p class="qg-status-meta">{{ctx.Locale.Tr "admin.config.app_ver"}}: {{AppVer}}</p>{{end}}
+						{{if and .SignedUser .SignedUser.IsAdmin}}<p class="qg-status-hint">Check the QuantGit service logs or contact the platform administrator if this persists.</p>{{end}}
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	{{/* When a sub-template triggers a 500 error, its parent template has been partially rendered, then the 500 page
+		will be rendered after that partially rendered page, the HTML/JS are totally broken. Use this inline script to try to move it to main viewport.
+		And this page shouldn't include any other JS file, avoid duplicate JS execution (still due to the partial rendering).*/}}
+	<script nonce="{{ctx.CspScriptNonce}}" type="module">
+		const embedded = document.querySelector('.page-content .page-content.status-page-500');
+		if (embedded) {
+			// move the 500 error page content to main view
+			const embeddedParent = embedded.parentNode;
+			let main = document.querySelector('.page-content');
+			main = main ?? document.querySelector('body');
+			main.prepend(document.createElement('hr'));
+			main.prepend(embedded);
+			embeddedParent.remove(); // remove the unrelated 500-page elements (eg: the duplicate nav bar)
+		}
+	</script>
+</body>
+</html>

@@ -57,8 +57,8 @@ FROM = QuantGit <no-reply@quantmail.in>
 [ui]
 ; QuantGit themes live in custom/public/assets/css/theme-quantgit-*.css. Users whose
 ; saved theme is no longer listed fall back to DEFAULT_THEME.
-DEFAULT_THEME = quantgit-auto
-THEMES = quantgit-auto,quantgit-light,quantgit-dark
+DEFAULT_THEME = quantgit-dark
+THEMES = quantgit-dark,quantgit-auto,quantgit-light
 SHOW_USER_EMAIL = false
 ; Upstream default minus the :gitea: emoji.
 CUSTOM_EMOJIS = git, codeberg, gitlab, github, gogs

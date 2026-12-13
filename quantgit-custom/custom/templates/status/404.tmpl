@@ -1,0 +1,29 @@
+{{/* QuantGit override of Gitea 28.4.0 templates/status/404.tmpl */}}
+{{template "base/head" .}}
+<div role="main" aria-label="{{.Title}}" class="page-content qg-status-page {{if .IsRepo}}repository{{end}}">
+	{{if .IsRepo}}{{template "repo/header" .}}{{end}}
+	<div class="ui container">
+		{{template "base/alert" .}}
+		<div class="status-page-error qg-status-card">
+			<div class="qg-status-brand">
+				<img src="{{AssetUrlPrefix}}/img/logo.svg" width="40" height="40" alt="{{AppName}}">
+				<span class="qg-status-code">404</span>
+			</div>
+			<h1 class="status-page-error-title qg-status-title">Page not found</h1>
+			<p class="qg-status-desc">{{if .NotFoundPrompt}}{{.NotFoundPrompt}}{{else}}{{ctx.Locale.Tr "error404"}}{{end}}</p>
+			<div class="qg-status-actions">
+				<a class="ui primary button qg-status-cta" href="{{AppSubUrl}}/">
+					{{svg "octicon-home" 16}}
+					<span>Back to {{AppName}}</span>
+				</a>
+				{{if .NotFoundGoBackURL}}
+					<a class="ui button qg-status-secondary" href="{{.NotFoundGoBackURL}}">
+						{{svg "octicon-arrow-left" 16}}
+						<span>{{ctx.Locale.Tr "go_back"}}</span>
+					</a>
+				{{end}}
+			</div>
+		</div>
+	</div>
+</div>
+{{template "base/footer" .}}
