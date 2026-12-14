@@ -52,6 +52,9 @@ import {
   type IncomingGitEvent,
   type WorkItemExecutionPlan,
 } from './workitems/work-item-worker.js';
+import { QuantCodeEngine, type CommitPlanInput, type RecordMutationInput, type RunVerificationInput, type StartQuantCodeRunInput } from './quantcode/plan-execute-controller.js';
+import type { QuantCodeStep } from './quantcode/types.js';
+import { QuantCodeError } from './quantcode/verification-gate.js';
 import os from 'node:os';
 
 export interface QuantDevMcpToolDescriptor {
@@ -246,6 +249,7 @@ export interface QuantDevServerDeps {
   readonly agentOrchestrator?: CodingAgentOrchestrator;
   readonly store?: QuantStoreService;
   readonly mcpApprovals?: McpApprovalRegistry;
+  readonly quantCodeEngine?: QuantCodeEngine;
   readonly now?: () => Date;
 }
 
@@ -255,6 +259,7 @@ export interface QuantDevServerInstance {
   readonly agentOrchestrator: CodingAgentOrchestrator;
   readonly store: QuantStoreService;
   readonly mcpApprovals: McpApprovalRegistry;
+  readonly quantCodeEngine: QuantCodeEngine;
   listen: (port?: number, host?: string) => Promise<{ port: number; host: string; url: string }>;
   close: () => Promise<void>;
 }
@@ -328,6 +333,7 @@ export function createQuantDevServer(deps: QuantDevServerDeps = {}): QuantDevSer
   const agentOrchestrator = deps.agentOrchestrator ?? new CodingAgentOrchestrator(gitHub, { now });
   const store = deps.store ?? new QuantStoreService({ gitHub, now });
   const mcpApprovals = deps.mcpApprovals ?? new McpApprovalRegistry(now);
+  const quantCodeEngine = deps.quantCodeEngine ?? new QuantCodeEngine({ mcpApprovals, now });
   const workItemWorker = new AutonomousWorkItemWorker({
     workspaceRoot: path.join(os.tmpdir(), 'quant-dev-workitems'),
     receiptSigningKey:
@@ -361,12 +367,13 @@ export function createQuantDevServer(deps: QuantDevServerDeps = {}): QuantDevSer
           status: 'ok',
           service: 'quant-dev',
           version: '3.0.0',
-          modules: ['quant-git-hub', 'quant-hf-lfs', 'quant-coding-agents', 'quant-store'],
+          modules: ['quant-git-hub', 'quant-hf-lfs', 'quant-coding-agents', 'quant-store', 'quantcode-antigravity'],
           stats: {
             repos: gitStats.repos,
             pullRequests: gitStats.pullRequests,
             lfsArtifacts: gitStats.lfsArtifacts,
             agentRuns: agentOrchestrator.listRuns().length,
+            quantCodeRuns: quantCodeEngine.listRuns().length,
             storeListings: storeStats.listings,
             storeInstalls: storeStats.installs,
           },
@@ -713,6 +720,80 @@ export function createQuantDevServer(deps: QuantDevServerDeps = {}): QuantDevSer
         return;
       }
 
+      // QuantCode Antigravity Plan -> Execute -> Verify endpoints
+      if (method === 'GET' && pathname === '/v1/quantcode/runs') {
+        sendJson(res, 200, { runs: quantCodeEngine.listRuns() });
+        return;
+      }
+
+      if (method === 'POST' && pathname === '/v1/quantcode/runs') {
+        const body = await readJsonBody<StartQuantCodeRunInput>(req);
+        const run = quantCodeEngine.startRun(body);
+        sendJson(res, 201, { run });
+        return;
+      }
+
+      const qcActionMatch = /^\/v1\/quantcode\/runs\/([^/]+)\/(plan|approve|mutate|verify|replan|telemetry|complete)$/.exec(
+        pathname,
+      );
+      if (method === 'POST' && qcActionMatch) {
+        const runId = decodeURIComponent(qcActionMatch[1] ?? '');
+        const action = qcActionMatch[2] ?? '';
+        if (action === 'plan') {
+          const body = await readJsonBody<CommitPlanInput & { approve?: boolean; approvedBy?: string }>(req);
+          const run = quantCodeEngine.commitPlan(runId, body, {
+            approve: body.approve,
+            approvedBy: body.approvedBy,
+          });
+          sendJson(res, 200, { run });
+          return;
+        }
+        if (action === 'approve') {
+          const body = await readJsonBody<{ approvedBy: string }>(req);
+          const run = quantCodeEngine.approvePlan(runId, body.approvedBy);
+          sendJson(res, 200, { run });
+          return;
+        }
+        if (action === 'mutate') {
+          const body = await readJsonBody<RecordMutationInput>(req);
+          const result = await quantCodeEngine.recordMutation(runId, body);
+          sendJson(res, 200, result);
+          return;
+        }
+        if (action === 'verify') {
+          const body = await readJsonBody<RunVerificationInput>(req);
+          const result = quantCodeEngine.runVerificationCommand(runId, body);
+          sendJson(res, 200, result);
+          return;
+        }
+        if (action === 'replan') {
+          const body = await readJsonBody<{ reason: string }>(req);
+          const run = quantCodeEngine.requestReplan(runId, body.reason);
+          sendJson(res, 200, { run });
+          return;
+        }
+        if (action === 'telemetry') {
+          const body = await readJsonBody<{ focus?: string; steps?: readonly QuantCodeStep[] }>(req);
+          const run = quantCodeEngine.updateTelemetry(runId, body);
+          sendJson(res, 200, { run });
+          return;
+        }
+        if (action === 'complete') {
+          const body = await readJsonBody<{ mergeRequested?: boolean }>(req);
+          const run = quantCodeEngine.completeRun(runId, body);
+          sendJson(res, 200, { run });
+          return;
+        }
+      }
+
+      const qcGetMatch = /^\/v1\/quantcode\/runs\/([^/]+)$/.exec(pathname);
+      if (method === 'GET' && qcGetMatch) {
+        const runId = decodeURIComponent(qcGetMatch[1] ?? '');
+        const run = quantCodeEngine.getRun(runId);
+        sendJson(res, 200, { run });
+        return;
+      }
+
       sendJson(res, 404, {
         error: { code: 'NOT_FOUND', message: `Route ${method} ${pathname} not found` },
       });
@@ -720,7 +801,8 @@ export function createQuantDevServer(deps: QuantDevServerDeps = {}): QuantDevSer
       if (
         err instanceof QuantGitError ||
         err instanceof CodingAgentError ||
-        err instanceof QuantStoreError
+        err instanceof QuantStoreError ||
+        err instanceof QuantCodeError
       ) {
         sendJson(res, err.statusCode, {
           error: {
@@ -751,6 +833,7 @@ export function createQuantDevServer(deps: QuantDevServerDeps = {}): QuantDevSer
     agentOrchestrator,
     store,
     mcpApprovals,
+    quantCodeEngine,
     listen: (port = Number(process.env.PORT ?? 4230), host = '127.0.0.1') =>
       new Promise((resolve, reject) => {
         server.once('error', reject);

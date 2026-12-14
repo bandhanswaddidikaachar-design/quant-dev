@@ -169,3 +169,26 @@ export {
   type WorkItemRecord,
   type WorkItemState,
 } from './workitems/work-item-worker.js';
+
+export * from './quantcode/types.js';
+export {
+  FailureDiagnoser,
+  QuantCodeError,
+  VerificationGate,
+  computeFailureFingerprint,
+  normalizeErrorText,
+} from './quantcode/verification-gate.js';
+export {
+  ParallelWorktreeOrchestrator,
+  normalizePosixOwnedPath,
+  type ParallelWorktreeManifest,
+  type SubagentOrchestratorOptions,
+  type SubagentWorkerOutcome,
+} from './quantcode/subagent-orchestrator.js';
+export {
+  QuantCodeEngine,
+  type CommitPlanInput,
+  type RecordMutationInput,
+  type RunVerificationInput,
+  type StartQuantCodeRunInput,
+} from './quantcode/plan-execute-controller.js';

@@ -39,9 +39,9 @@
 	<section id="quantcode" class="qg-code-section" aria-labelledby="qg-code-heading">
 		<div class="qg-code-header">
 			<span class="qg-code-badge">{{svg "octicon-cpu" 14}}<span>QuantCode &middot; OpenCode</span></span>
-			<h2 id="qg-code-heading" class="qg-code-title">Agentic coding &amp; automated PR review</h2>
+			<h2 id="qg-code-heading" class="qg-code-title">Plan &rarr; Execute &rarr; Verify coding agents</h2>
 			<p class="qg-code-subtitle tw-text-balance">
-				QuantGit pairs local <strong>OpenCode</strong> (<code>quanty setup</code>), deterministic <code>open-code-review</code> diff gates, and the repository <strong>Assign to Quant Code</strong> bot (<code>quant-bot</code>) over <code>https://ai.quantrinity.in/v1</code> with zero raw vendor keys.
+				QuantGit pairs local <strong>OpenCode</strong> (<code>quanty setup</code>), grounded read-only planning with isolated branch worktrees, deterministic <code>open-code-review</code> secret gates, never-exact-retry verification receipts, and <strong>Assign to Quant Code</strong> (<code>quant-bot</code>) over <code>https://ai.quantrinity.in/v1</code>.
 			</p>
 		</div>
 		<div class="qg-code-grid">
@@ -49,29 +49,32 @@
 				<div class="qg-code-step">
 					<span class="qg-code-step-num" aria-hidden="true">1</span>
 					<div class="qg-code-step-body">
-						<h3>Configure Quanty <code>/v1</code></h3>
-						<p>Run <code>quanty setup</code> with your <code>QUANTRINITY_API_KEY</code> to register <code>https://ai.quantrinity.in/v1</code> in OpenCode.</p>
+						<h3>Ground &amp; route via Quanty <code>/v1</code></h3>
+						<p>Run <code>quanty setup</code> to wire <code>https://ai.quantrinity.in/v1</code>; QuantCode completes a read-only plan before touching files.</p>
 					</div>
 				</div>
 				<div class="qg-code-step">
 					<span class="qg-code-step-num" aria-hidden="true">2</span>
 					<div class="qg-code-step-body">
-						<h3>Run <code>opencode</code></h3>
-						<p>Work in isolated branches with Quanty models and deterministic <code>open-code-review</code> secret &amp; security checks.</p>
+						<h3>Execute in isolated worktrees</h3>
+						<p>Run <code>opencode</code> on non-overlapping branches protected by <code>open-code-review</code> secret checks and signed test receipts.</p>
 					</div>
 				</div>
 				<div class="qg-code-step">
 					<span class="qg-code-step-num" aria-hidden="true">3</span>
 					<div class="qg-code-step-body">
 						<h3>Assign to Quant Code</h3>
-						<p>Add <code>quant-bot</code> as a repo collaborator and click <strong>Assign to Quant Code</strong> on any open issue or PR; humans approve every merge.</p>
+						<p>Add <code>quant-bot</code> as a collaborator and click <strong>Assign to Quant Code</strong> on any open issue or PR; humans approve every merge.</p>
 					</div>
 				</div>
 			</div>
 			<div class="qg-code-terminal">
 				<div class="qg-code-terminal-bar">
 					<span class="qg-code-terminal-label">{{svg "octicon-terminal" 14}}<span>Quickstart</span></span>
-					<span class="qg-code-terminal-route">ai.quantrinity.in/v1</span>
+					<span class="qg-code-terminal-meta">
+						<span class="qg-code-terminal-route">ai.quantrinity.in/v1</span>
+						<button type="button" class="qg-code-copy" aria-label="Copy QuantCode quickstart commands"><span class="qg-code-copy-label">Copy</span></button>
+					</span>
 				</div>
 				<pre class="qg-code-snippet" tabindex="0" role="region" aria-label="QuantCode CLI quickstart"><code>export QUANTRINITY_API_KEY="qk_live_..."
 quanty setup

@@ -956,3 +956,71 @@ img, video {
     padding-left: 0;
   }
 }
+
+/* ---------- GitHub Primer Polish & QuantCode Terminal Controls ---------- */
+.ui.button,
+.ui.buttons .button {
+  border-radius: 6px;
+}
+
+.ui.label:not(.empty) {
+  border-radius: 2em;
+  font-weight: 500;
+}
+
+.ui.menu .item > .ui.label,
+.ui.tabular.menu .item .ui.label,
+.repository .ui.secondary.pointing.menu .item .label {
+  border-radius: 2em;
+  background-color: var(--color-secondary);
+  color: var(--color-text);
+  border: 1px solid var(--qg-card-border, var(--color-secondary-dark-1));
+}
+
+.qg-code-terminal-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.qg-code-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--qg-card-border, var(--color-secondary-dark-1));
+  background: var(--qg-surface-elevated, var(--color-button));
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.qg-code-copy:hover,
+.qg-code-copy:focus-visible {
+  border-color: var(--qg-accent);
+  color: var(--color-text-dark);
+  outline: none;
+}
+
+.qg-code-copy[data-copied="true"] {
+  border-color: #2ea043;
+  color: #3fb950;
+}
+
+.qg-sr-only {
+  position: fixed;
+  top: -9999px;
+  left: -9999px;
+  opacity: 0;
+}
+
+@media (max-width: 767.98px), (pointer: coarse) {
+  .qg-code-copy {
+    min-height: 44px;
+    padding: 8px 14px;
+  }
+}
