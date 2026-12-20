@@ -32,13 +32,15 @@ export type AgentRunStatus =
   | 'RUNNING'
   | 'BLOCKED_UNVERIFIED_RECEIPT'
   | 'COMPLETED'
-  | 'FAILED';
+  | 'FAILED'
+  | 'CANCELLED';
 
 export type CodingAgentErrorCode =
   | 'INVALID_AGENT_REQUEST'
   | 'UNSAFE_SANDBOX_RUNTIME'
   | 'RUN_NOT_FOUND'
   | 'RUN_ALREADY_COMPLETED'
+  | 'RUN_CANCELLED'
   | 'RECEIPT_VERIFICATION_FAILED';
 
 export class CodingAgentError extends Error {
@@ -133,6 +135,7 @@ export interface DispatchAgentRunInput {
   readonly issueNumber?: number;
   readonly requestedBy?: string;
   readonly baseBranch?: string;
+  readonly workingBranch?: string;
   readonly model?: string;
   readonly routerEndpoint?: string;
   readonly byoAccountId?: string;
@@ -294,7 +297,26 @@ export class CodingAgentOrchestrator {
     const sandboxId = `sbx_fc_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
     const nowIso = this.now().toISOString();
     const issueSuffix = input.issueNumber !== undefined ? `issue-${input.issueNumber}-` : '';
-    const workingBranch = `agent/${input.engine}/${issueSuffix}${runId}`;
+    let workingBranch = `agent/${input.engine}/${issueSuffix}${runId}`;
+    if (input.workingBranch !== undefined) {
+      const requestedBranch = input.workingBranch.trim();
+      const validBranch =
+        requestedBranch.length > 0 &&
+        requestedBranch.length <= 200 &&
+        /^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(requestedBranch) &&
+        !requestedBranch.includes('..') &&
+        !requestedBranch.includes('//') &&
+        !requestedBranch.endsWith('/') &&
+        !requestedBranch.endsWith('.lock');
+      if (!validBranch) {
+        throw new CodingAgentError(
+          'INVALID_AGENT_REQUEST',
+          `Invalid working branch '${requestedBranch.slice(0, 80)}'`,
+          400,
+        );
+      }
+      workingBranch = requestedBranch;
+    }
 
     const record: AgentRunRecord = Object.freeze({
       runId,
@@ -342,6 +364,29 @@ export class CodingAgentOrchestrator {
     return this.runs.get(runId);
   }
 
+  public cancelRun(runId: string, reason = 'cancelled'): AgentRunRecord {
+    const existing = this.runs.get(runId);
+    if (!existing) {
+      throw new CodingAgentError('RUN_NOT_FOUND', `Agent run '${runId}' not found`, 404);
+    }
+    if (existing.status === 'COMPLETED') {
+      throw new CodingAgentError(
+        'RUN_ALREADY_COMPLETED',
+        `Agent run '${runId}' has already completed`,
+        409,
+      );
+    }
+    if (existing.status === 'CANCELLED') return existing;
+    const cancelled: AgentRunRecord = Object.freeze({
+      ...existing,
+      status: 'CANCELLED',
+      planSummary: existing.planSummary ?? `Cancelled: ${reason}`,
+      updatedAt: this.now().toISOString(),
+    });
+    this.runs.set(runId, cancelled);
+    return cancelled;
+  }
+
   public listRuns(filters?: { repoFullName?: string; engine?: AgentEngine }): readonly AgentRunRecord[] {
     const out: AgentRunRecord[] = [];
     for (const run of this.runs.values()) {
@@ -371,6 +416,13 @@ export class CodingAgentOrchestrator {
       throw new CodingAgentError(
         'RUN_ALREADY_COMPLETED',
         `Agent run '${runId}' has already completed`,
+        409,
+      );
+    }
+    if (existing.status === 'CANCELLED') {
+      throw new CodingAgentError(
+        'RUN_CANCELLED',
+        `Agent run '${runId}' was cancelled and cannot be completed or open a PR`,
         409,
       );
     }

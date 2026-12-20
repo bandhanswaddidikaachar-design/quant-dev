@@ -1,5 +1,5 @@
 #!/bin/sh
-# Create or update the "QuantMail" OpenID Connect auth source for Quant ID.
+# Create or update the "QuantID" OpenID Connect auth source for Quant ID.
 #
 # Dry-run by default: prints the gitea commands with the client secret masked.
 # Pass --apply to run them. Run as root on the QuantGit VM, after apply.sh has
@@ -19,7 +19,7 @@ SECRET_FILE=/etc/quantgit/quantid-client-secret
 ISSUER=${QUANTID_ISSUER:-https://id.quantmail.in/oidc}
 ROOT_URL=${QUANTGIT_ROOT_URL:-https://git.quantrinity.in}
 
-NAME=QuantMail
+NAME=QuantID
 CLIENT_ID=quantgit
 PROVIDER=openidConnect
 # Same user, binary, config and work path that ops/apply.sh and README.md use.
@@ -29,7 +29,7 @@ GITEA_CONFIG=/etc/gitea/app.ini
 GITEA_WORK_PATH=/var/lib/gitea
 
 DISCOVERY_URL=${ISSUER%/}/.well-known/openid-configuration
-ICON_URL=${ROOT_URL%/}/assets/img/quantmail.svg
+ICON_URL=${ROOT_URL%/}/assets/img/quantid.svg
 
 APPLY=0
 for arg in "$@"; do
@@ -37,7 +37,7 @@ for arg in "$@"; do
     --apply) APPLY=1 ;;
     -h|--help)
       echo "usage: $0 [--apply]"
-      echo "  dry-run by default; --apply creates or updates the QuantMail auth source"
+      echo "  dry-run by default; --apply creates or updates the QuantID auth source"
       exit 0
       ;;
     *)
@@ -90,7 +90,7 @@ if [ -n "$existing_id" ]; then
 fi
 
 if [ -n "$existing_id" ]; then
-  echo "QuantMail auth source exists (id $existing_id): update-oauth"
+  echo "QuantID auth source exists (id $existing_id): update-oauth"
   echo "  sudo -u $GITEA_USER $GITEA --config $GITEA_CONFIG --work-path $GITEA_WORK_PATH \\"
   echo "    admin auth update-oauth --id $existing_id --name $NAME --provider $PROVIDER \\"
   echo "    --key $CLIENT_ID --secret *** --auto-discover-url $DISCOVERY_URL \\"
@@ -107,7 +107,7 @@ if [ -n "$existing_id" ]; then
       --skip-local-2fa=false
   fi
 else
-  echo "QuantMail auth source is absent: add-oauth"
+  echo "QuantID auth source is absent: add-oauth"
   echo "  sudo -u $GITEA_USER $GITEA --config $GITEA_CONFIG --work-path $GITEA_WORK_PATH \\"
   echo "    admin auth add-oauth --name $NAME --provider $PROVIDER \\"
   echo "    --key $CLIENT_ID --secret *** --auto-discover-url $DISCOVERY_URL \\"
@@ -125,7 +125,7 @@ else
 fi
 
 if [ "$APPLY" -eq 1 ]; then
-  echo "done: QuantMail auth source configured"
+  echo "done: QuantID auth source configured"
 else
   echo "dry-run: no changes; re-run with --apply"
 fi

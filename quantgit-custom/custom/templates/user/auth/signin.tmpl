@@ -1,21 +1,20 @@
-{{/* QuantGit override of Gitea 28.4.0 templates/user/auth/signin.tmpl: adds the brand block and ecosystem footer links. signin_inner is upstream. */}}
+{{/* QuantGit override of Gitea 28.4.0 templates/user/auth/signin.tmpl: adds the brand block and legal links; signin_inner carries the QuantID CTA / password / passkey order. */}}
 {{template "base/head" .}}
 <div role="main" aria-label="{{.Title}}" class="page-content user signin qg-auth{{if .LinkAccountMode}} icon{{end}}">
 	<div class="ui middle very relaxed page grid">
-		{{/* tw-max-w-2xl is dropped on purpose: quantgit.css sets a 340px GitHub-style column. */}}
+		{{/* tw-max-w-2xl is dropped on purpose: quantgit.css sets a narrow GitHub-style column. */}}
 		<div class="column tw-flex tw-flex-col tw-gap-4 tw-m-auto">
 			<div class="qg-auth-brand">
-				<img src="{{AssetUrlPrefix}}/img/logo.svg" width="48" height="48" alt="{{AppName}}">
+				<img src="{{AssetUrlPrefix}}/img/logo.svg" width="48" height="48" alt="QuantGit">
 				<h1 class="qg-auth-title">Sign in to {{AppName}}</h1>
 			</div>
 			{{template "user/auth/signin_inner" .}}
-			<p class="qg-auth-note">Sign in with QuantMail to activate your account automatically. Organization and repository access is invite-based.</p>
-			<nav class="qg-auth-links" aria-label="Quant ecosystem">
-				<a href="{{AssetUrlPrefix}}/licenses.txt">{{ctx.Locale.Tr "licenses"}}</a>
-				<a href="https://quantmail.in" target="_blank" rel="noopener">QuantMail</a>
-				<a href="https://ai.quantrinity.in" target="_blank" rel="noopener">Quanty AI</a>
-				<a href="https://quantzing.quantrinity.in" target="_blank" rel="noopener">QuantZing</a>
-				<a href="https://cooks.quantrinity.in" target="_blank" rel="noopener">QuantCooks</a>
+			<p class="qg-auth-note">Sign in with QuantID to activate your account automatically. Organization and repository access is invite-based.</p>
+			<nav class="qg-auth-links qg-auth-legal" aria-label="Legal and help">
+				<span>Protected by QuantID SSO</span>
+				<a href="https://quantmail.in/terms" target="_blank" rel="noopener">Terms</a>
+				<a href="https://quantmail.in/privacy" target="_blank" rel="noopener">Privacy</a>
+				<a href="mailto:support@quantmail.in">Help</a>
 			</nav>
 		</div>
 	</div>

@@ -1,0 +1,12 @@
+{{/*
+  QuantCode repo sidebar link (staged partial for Gitea 28.4.0).
+  Include this partial from an overridden templates/repo/issue/view_content/sidebar.tmpl
+  right after the assignee_list include:
+    {{template "repo/issue/sidebar/quant_code" .}}
+  It links to the live QuantCode panel served by the dispatcher at /quantcode
+  /assets/quantcode/index.html (custom/public/quantcode).
+*/}}
+<a class="item qg-sidebar-quantcode" href="/quantcode" title="QuantCode status and jobs">
+	{{svg "octicon-cpu" 16}}
+	<span class="tw-ml-1">QuantCode</span>
+</a>

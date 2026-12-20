@@ -52,8 +52,8 @@
   --color-input-background: #ffffff;
   --color-input-border: #d1d9e0;
   --color-timeline: #d1d9e0;
-  --qg-btn-primary: #1f883d;
-  --qg-btn-primary-hover: #1c8139;
+  --qg-btn-primary: #1a7f37;
+  --qg-btn-primary-hover: #157029;
   --qg-btn-primary-border: #1f232826;
   --qg-auth-box: #f6f8fa;
   --qg-card-bg: #f6f8fa;
@@ -107,8 +107,8 @@
   --color-input-border: #30363d;
   --color-code-bg: #0d1117;
   --color-timeline: #30363d;
-  --qg-btn-primary: #238636;
-  --qg-btn-primary-hover: #29903b;
+  --qg-btn-primary: #1a7f37;
+  --qg-btn-primary-hover: #157029;
   --qg-btn-primary-border: #f0f6fc1a;
   --qg-auth-box: #111318;
   --qg-card-bg: #111318;
@@ -160,8 +160,8 @@
     --color-input-background: #ffffff;
     --color-input-border: #d1d9e0;
     --color-timeline: #d1d9e0;
-    --qg-btn-primary: #1f883d;
-    --qg-btn-primary-hover: #1c8139;
+    --qg-btn-primary: #1a7f37;
+    --qg-btn-primary-hover: #157029;
     --qg-btn-primary-border: #1f232826;
     --qg-auth-box: #f6f8fa;
     --qg-card-bg: #f6f8fa;
@@ -215,8 +215,8 @@
     --color-input-border: #30363d;
     --color-code-bg: #0d1117;
     --color-timeline: #30363d;
-    --qg-btn-primary: #238636;
-    --qg-btn-primary-hover: #29903b;
+    --qg-btn-primary: #1a7f37;
+    --qg-btn-primary-hover: #157029;
     --qg-btn-primary-border: #f0f6fc1a;
     --qg-auth-box: #111318;
     --qg-card-bg: #111318;
@@ -368,13 +368,13 @@ img, video {
   box-sizing: border-box;
 }
 .qg-home-actions .ui.button.qg-home-cta-primary {
-  background: var(--qg-btn-primary, #238636);
+  background: var(--qg-btn-primary, #1a7f37);
   color: #ffffff;
   border: 1px solid var(--qg-btn-primary-border, transparent);
 }
 .qg-home-actions .ui.button.qg-home-cta-primary:hover,
 .qg-home-actions .ui.button.qg-home-cta-primary:focus-visible {
-  background: var(--qg-btn-primary-hover, #29903b);
+  background: var(--qg-btn-primary-hover, #157029);
   color: #ffffff;
 }
 .qg-home-cta-icon {
@@ -449,7 +449,7 @@ img, video {
   text-underline-offset: 3px;
 }
 
-/* ---------- QuantCode · OpenCode Showcase (#quantcode) ---------- */
+/* ---------- QuantCode Panel Showcase (#quantcode) ---------- */
 .qg-code-section {
   margin-top: 20px;
   padding: 24px;
@@ -635,13 +635,13 @@ img, video {
   box-sizing: border-box;
 }
 .qg-code-actions .ui.button.qg-code-cta-primary {
-  background: var(--qg-btn-primary, #238636);
+  background: var(--qg-btn-primary, #1a7f37);
   color: #ffffff;
   border: 1px solid var(--qg-btn-primary-border, transparent);
 }
 .qg-code-actions .ui.button.qg-code-cta-primary:hover,
 .qg-code-actions .ui.button.qg-code-cta-primary:focus-visible {
-  background: var(--qg-btn-primary-hover, #29903b);
+  background: var(--qg-btn-primary-hover, #157029);
   color: #ffffff;
 }
 .qg-code-actions .ui.button.qg-code-cta-secondary {
@@ -713,7 +713,7 @@ img, video {
   text-align: center;
   font-size: 12.5px;
   line-height: 1.5;
-  color: var(--color-text-light-2);
+  color: var(--color-text-light-1);
 }
 .qg-auth-links {
   display: flex;
@@ -727,7 +727,7 @@ img, video {
 .qg-auth-links a {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  min-height: 44px;
   color: var(--color-text-light-1);
   text-decoration: none;
 }
@@ -1022,5 +1022,299 @@ img, video {
   .qg-code-copy {
     min-height: 44px;
     padding: 8px 14px;
+  }
+}
+
+/* ---------- Wave 47: QuantID SSO login hierarchy, 44px targets, AA contrast ---------- */
+.page-content.qg-auth > .ui.grid > .column {
+  max-width: 380px;
+}
+.qg-auth .qg-auth-sso {
+  margin-bottom: 0;
+}
+.qg-auth .ui.button.external-login-link.qg-auth-sso-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 12px 44px;
+  border: 1px solid var(--qg-btn-primary-border, transparent);
+  border-radius: 8px;
+  background: var(--qg-btn-primary, #1a7f37);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+.qg-auth .ui.button.external-login-link.qg-auth-sso-btn:hover,
+.qg-auth .ui.button.external-login-link.qg-auth-sso-btn:focus-visible {
+  background: var(--qg-btn-primary-hover, #157029);
+  color: #ffffff;
+}
+.qg-auth .ui.button.external-login-link.qg-auth-sso-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.qg-auth .ui.button.external-login-link.qg-auth-sso-btn .qg-sso-icon {
+  position: absolute;
+  left: 14px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+.qg-auth .ui.button.external-login-link.qg-auth-sso-secondary {
+  background: var(--qg-surface-elevated, var(--color-button));
+  border: 1px solid var(--qg-card-border, var(--color-secondary-dark-1));
+  color: var(--color-text-dark);
+}
+.qg-auth .ui.button.external-login-link.qg-auth-sso-secondary:hover,
+.qg-auth .ui.button.external-login-link.qg-auth-sso-secondary:focus-visible {
+  background: var(--color-hover-opaque, var(--color-box-body-highlight));
+  border-color: var(--color-primary);
+  color: var(--color-text-dark);
+}
+
+.qg-auth .divider.divider-text.qg-auth-divider {
+  margin: 18px 0 16px;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--color-text-light-1);
+  text-transform: uppercase;
+}
+.qg-auth .divider.divider-text.qg-auth-divider:before,
+.qg-auth .divider.divider-text.qg-auth-divider:after {
+  border-top-color: var(--qg-card-border, var(--color-secondary-dark-1));
+}
+
+.qg-auth .ui.form .field {
+  margin-bottom: 14px;
+}
+.qg-auth .ui.form .field > label,
+.qg-auth .qg-auth-label-row label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text);
+}
+.qg-auth .qg-auth-label-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.qg-auth .qg-auth-forgot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-primary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.qg-auth .qg-auth-forgot:hover,
+.qg-auth .qg-auth-forgot:focus-visible {
+  text-decoration: underline;
+}
+.qg-auth .ui.form input#user_name,
+.qg-auth .ui.form input#password,
+.qg-auth .ui.form input:not([type="checkbox"]):not([type="radio"]) {
+  font-size: 16px;
+  min-height: 48px;
+  line-height: 1.35;
+}
+.qg-password-wrap {
+  position: relative;
+}
+.qg-password-wrap #password {
+  padding-right: 72px;
+}
+.qg-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-light-1);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.qg-password-toggle:hover {
+  background: var(--color-hover, #f0f6fc14);
+  color: var(--color-text-dark);
+}
+.qg-password-toggle:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.qg-auth .ui.checkbox {
+  --checkbox-size: 24px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 0;
+}
+.qg-auth .ui.checkbox input[type="checkbox"] {
+  position: static;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  margin: 0;
+  flex-shrink: 0;
+  order: -1;
+}
+.qg-auth .ui.checkbox label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: 0;
+  padding: 10px 4px 10px 0;
+  font-size: 14px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.qg-auth .ui.form .field > .ui.button.qg-auth-submit,
+.qg-auth .ui.form .field > button.qg-auth-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 10px 16px;
+  border: 1px solid var(--qg-card-border, var(--color-secondary-dark-1));
+  border-radius: 8px;
+  background: var(--color-button, #161b22);
+  color: var(--color-text-dark);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  box-shadow: none;
+  box-sizing: border-box;
+}
+.qg-auth .ui.form .field > .ui.button.qg-auth-submit:hover,
+.qg-auth .ui.form .field > .ui.button.qg-auth-submit:focus-visible,
+.qg-auth .ui.form .field > button.qg-auth-submit:hover,
+.qg-auth .ui.form .field > button.qg-auth-submit:focus-visible {
+  border-color: var(--color-primary);
+  background: var(--color-hover-opaque, var(--color-box-body-highlight));
+  color: var(--color-text-dark);
+}
+
+.qg-auth .qg-auth-invite {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--qg-card-border, var(--color-secondary-dark-1));
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-light);
+}
+
+.qg-auth .qg-auth-passkey.ui.attached.segment.header.top {
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--qg-card-border, var(--color-secondary-dark-1));
+  border-radius: 10px;
+  background: var(--qg-card-bg, var(--color-card));
+}
+.qg-auth .signin-passkey.qg-auth-passkey-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--qg-card-border, var(--color-secondary-dark-1));
+  border-radius: 8px;
+  background: var(--color-button, #161b22);
+  color: var(--color-text-dark);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.qg-auth .signin-passkey.qg-auth-passkey-btn:hover,
+.qg-auth .signin-passkey.qg-auth-passkey-btn:focus-visible {
+  border-color: var(--color-primary);
+  background: var(--color-hover-opaque, var(--color-box-body-highlight));
+  color: var(--color-text-dark);
+}
+
+.qg-auth .qg-auth-links {
+  gap: 2px 12px;
+  font-size: 12.5px;
+}
+.qg-auth .qg-auth-links span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-text-light);
+}
+.qg-auth .qg-auth-links a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 6px;
+  font-size: 13px;
+  color: var(--color-text);
+}
+.qg-auth .qg-auth-links a:hover,
+.qg-auth .qg-auth-links a:focus-visible {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+/* Footer/legal links: >=44px hit areas on every viewport, readable 13px text. */
+.page-footer .right-links > a,
+.page-footer .right-links .ui.dropdown {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.page-footer .right-links > a {
+  padding: 0 6px 0 1em;
+  font-size: 13px;
+}
+.qg-home-attribution a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+}
+
+@media (max-width: 767.98px) {
+  .page-footer .right-links > a {
+    border-left: 0;
+    padding-left: 0;
   }
 }

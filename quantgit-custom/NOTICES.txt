@@ -6,6 +6,8 @@ quantrinitylab/quantgit, which carries its own NOTICE.md. These files in this
 directory are copies or modified copies of Gitea 28.4.0 files:
 
 - custom/templates/home.tmpl                        (templates/home.tmpl)
+- custom/templates/base/head_navbar.tmpl            (templates/base/head_navbar.tmpl)
+- custom/templates/base/head_opengraph.tmpl         (templates/base/head_opengraph.tmpl)
 - custom/templates/status/*.tmpl                    (templates/status/*.tmpl)
 - custom/templates/user/auth/*.tmpl                 (templates/user/auth/*.tmpl)
 - custom/public/assets/css/theme-quantgit-light.css (web_src/css/themes/theme-gitea-light.css)

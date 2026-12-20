@@ -2,7 +2,7 @@
 # Only the keys listed here are set; every other key, including secrets, is left untouched.
 
 [service]
-; New accounts come only from "Sign in with QuantMail": the first OIDC sign-in
+; New accounts come only from "Continue with QuantID": the first OIDC sign-in
 ; auto-registers the user (see [oauth2_client]). Local self-signup stays closed.
 ; SignUpPost returns 403 when AllowOnlyExternalRegistration is true even though
 ; DisableRegistration is false (routers/web/auth/auth.go:560), and the signup
@@ -17,13 +17,13 @@ ENABLE_PASSKEY_AUTHENTICATION = true
 DEFAULT_KEEP_EMAIL_PRIVATE = true
 
 [oauth2_client]
-; Quant ID (QuantMail OIDC) auto-registers every QuantMail user on first sign-in.
+; QuantID (QuantID OIDC) auto-registers every QuantID user on first sign-in.
 ; Org and repo access stays invite-based through organization membership.
 ENABLE_AUTO_REGISTRATION = true
-; Claim used for the QuantGit username: the QuantMail handle.
+; Claim used for the QuantGit username: the QuantID handle.
 USERNAME = preferred_username
 ; "auto" is unsafe across systems: oauth2IdentityMatchesUser treats a username
-; match alone as the same person (routers/web/auth/auth.go:450), so a QuantMail
+; match alone as the same person (routers/web/auth/auth.go:450), so a QuantID
 ; handle "x" could take over the existing QuantGit user "x". "login" makes an
 ; existing user enter their QuantGit password once to link the account.
 ACCOUNT_LINKING = login

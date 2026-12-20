@@ -65,7 +65,7 @@ sudo systemctl restart gitea
 
 ## Accounts and sign-in
 
-- Local self-signup is closed. New users get an account on their first "Sign in with QuantMail"
+- Local self-signup is closed. New users get an account on their first "Continue with QuantID"
   (Quant ID OIDC), see the runbook below. Admins can still create accounts in Site Administration >
   User Accounts, or:
   `sudo -u git /usr/local/bin/gitea --config /etc/gitea/app.ini --work-path /var/lib/gitea admin user create --username NAME --email EMAIL --random-password --must-change-password`
@@ -79,10 +79,10 @@ sudo systemctl restart gitea
   `... admin user change-password --username NAME --password '...' --must-change-password`
 - 2FA is not enforced site-wide, so automation accounts keep working.
 
-## Sign in with QuantMail (Quant ID OIDC)
+## Sign in with QuantID (QuantID OIDC)
 
-Every QuantMail user gets a QuantGit account automatically on the first "Sign in with
-QuantMail"; org and repo access is still invite-based through organization membership.
+Every QuantID user gets a QuantGit account automatically on the first "Continue with
+QuantID"; org and repo access is still invite-based through organization membership.
 QuantGit is a confidential OIDC client (`client_secret_basic`) exempt from PKCE, because
 Gitea's goth OpenID Connect provider does not send PKCE.
 
@@ -95,15 +95,15 @@ Quant ID (the `quant-mail` repo) must have this client live before QuantGit is d
   "client_id": "quantgit",
   "client_name": "QuantGit",
   "secretEnv": "QUANTID_CLIENT_QUANTGIT_SECRET",
-  "redirect_uris": ["https://git.quantrinity.in/user/oauth2/QuantMail/callback"],
+  "redirect_uris": ["https://git.quantrinity.in/user/oauth2/QuantID/callback"],
   "token_endpoint_auth_method": "client_secret_basic",
   "grant_types": ["authorization_code", "refresh_token"],
   "pkceExempt": true
 }
 ```
 
-The callback path is `QuantMail` (the auth source name), not `quantid`: the button reads
-"Sign in with QuantMail". The issuer defaults to `https://id.quantmail.in/oidc`
+The callback path is `QuantID` (the auth source name): the button reads
+"Continue with QuantID". The issuer defaults to `https://id.quantmail.in/oidc`
 (`QUANTID_ISSUER` overrides it).
 
 ### 2. Create the shared secret
@@ -135,7 +135,19 @@ sudo sha256sum /etc/quantgit/quantid-client-secret   # compare the digest only
 
 4. Restart gitea once: `sudo systemctl restart gitea`. Providers are registered in goth at
    startup, so a CLI-added source is not usable until the server restarts.
-5. Check that `gitea admin auth list` shows `QuantMail` and the sign-in page has the button.
+5. Check that `gitea admin auth list` shows `QuantID` and the sign-in page has the button.
+
+For the Wave 47 rebrand of an existing QuantMail auth source (id=1), use the in-place
+migration script instead of re-creating the source:
+
+```sh
+sudo QUANTID_QUANTGIT_SECRET="$(cat /etc/quantgit/quantid-client-secret)" /usr/local/sbin/upgrade-quantgit-oidc.sh
+sudo systemctl restart gitea
+```
+
+It backs up `/var/lib/gitea/data/gitea.db` under `/var/backups/quantgit/wave47/<timestamp>/`,
+sets `name=QuantID`, scopes/claims/IconURL/AdminGroup and rotates ClientSecret in one
+transaction, and is idempotent (`DRY_RUN=1` only validates and prints planned key names).
 
 `quantgit.css` changed, so bump `?v=` in `custom/templates/custom/header.tmpl` before
 deploying, or browsers and Cloudflare may serve the old CSS.
@@ -146,7 +158,7 @@ deploying, or browsers and Cloudflare may serve the old CSS.
   `sudo -u git /usr/local/bin/gitea --config /etc/gitea/app.ini --work-path /var/lib/gitea admin auth list`
   to get its id, then `admin auth delete --id ID`, and restart gitea.
 - Or set `ENABLE_AUTO_REGISTRATION = false` in `conf/app.ini.fragment` and redeploy. New
-  QuantMail users then land on the link page instead of being created automatically;
+  QuantID users then land on the link page instead of being created automatically;
   existing linked users keep signing in.
 - Auto-registered users have no local password. If you also remove the source, reset one with
   `admin user change-password --username NAME --password '...' --must-change-password`.
@@ -154,10 +166,10 @@ deploying, or browsers and Cloudflare may serve the old CSS.
 ### Existing users
 
 Account linking is `login`, not `auto`: `auto` treats a username match alone as the same
-person (routers/web/auth/auth.go:450) and would let a QuantMail handle take over an existing
-QuantGit account of the same name. The first QuantMail sign-in for an existing user shows the
+person (routers/web/auth/auth.go:450) and would let a QuantID handle take over an existing
+QuantGit account of the same name. The first QuantID sign-in for an existing user shows the
 sign-in form; they enter their QuantGit password once and the accounts are linked. After
-that, QuantMail signs them in.
+that, QuantID signs them in.
 
 ## Smoke tests
 

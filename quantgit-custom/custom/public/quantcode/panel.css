@@ -1,0 +1,224 @@
+:root {
+  color-scheme: dark;
+  --qc-bg: #0d1117;
+  --qc-panel: #161b22;
+  --qc-border: #30363d;
+  --qc-text: #e6edf3;
+  --qc-muted: #8b949e;
+  --qc-accent: #58a6ff;
+  --qc-ok: #3fb950;
+  --qc-warn: #d29922;
+  --qc-bad: #f85149;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--qc-bg);
+  color: var(--qc-text);
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+}
+
+.qg-qc {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 32px 20px 64px;
+}
+
+.qg-qc-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.qg-qc-eyebrow {
+  margin: 0 0 4px;
+  color: var(--qc-muted);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.qg-qc h1 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.15;
+}
+
+.qg-qc-sub {
+  margin: 6px 0 0;
+  color: var(--qc-muted);
+}
+
+.qg-qc-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.qg-qc-link {
+  color: var(--qc-accent);
+  text-decoration: none;
+}
+
+.qg-qc-btn {
+  border: 1px solid var(--qc-border);
+  border-radius: 6px;
+  background: #21262d;
+  color: var(--qc-text);
+  padding: 7px 14px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.qg-qc-btn:hover { border-color: var(--qc-accent); }
+
+.qg-qc-btn-ghost { background: transparent; }
+
+.qg-qc-auth,
+.qg-qc-panel {
+  border: 1px solid var(--qc-border);
+  border-radius: 10px;
+  background: var(--qc-panel);
+  padding: 16px;
+  margin-bottom: 18px;
+}
+
+.qg-qc-auth label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--qc-muted);
+  font-size: 12px;
+}
+
+.qg-qc-auth-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.qg-qc-auth input {
+  flex: 1 1 260px;
+  min-width: 0;
+  border: 1px solid var(--qc-border);
+  border-radius: 6px;
+  background: #0d1117;
+  color: var(--qc-text);
+  padding: 8px 10px;
+  font: inherit;
+}
+
+.qg-qc-note,
+.qg-qc-meta {
+  color: var(--qc-muted);
+  font-size: 12px;
+}
+
+.qg-qc-note { margin: 10px 0 0; }
+
+.qg-qc-error {
+  border: 1px solid var(--qc-bad);
+  border-radius: 8px;
+  background: rgba(248, 81, 73, 0.1);
+  color: #ffb4ae;
+  padding: 10px 12px;
+  margin-bottom: 18px;
+}
+
+.qg-qc-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.qg-qc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid var(--qc-border);
+  border-radius: 8px;
+  background: var(--qc-panel);
+  padding: 12px;
+}
+
+.qg-qc-card-label {
+  color: var(--qc-muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.qg-qc-card strong { font-size: 18px; }
+
+.qg-qc-panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.qg-qc-panel-head h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.qg-qc-table-wrap { overflow-x: auto; }
+
+.qg-qc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.qg-qc-table th,
+.qg-qc-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--qc-border);
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.qg-qc-table th {
+  color: var(--qc-muted);
+  font-weight: 600;
+}
+
+.qg-qc-status {
+  display: inline-block;
+  border-radius: 999px;
+  border: 1px solid var(--qc-border);
+  padding: 1px 8px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.qg-qc-status-RUNNING { color: var(--qc-accent); border-color: var(--qc-accent); }
+.qg-qc-status-COMPLETED { color: var(--qc-ok); border-color: var(--qc-ok); }
+.qg-qc-status-FAILED,
+.qg-qc-status-BLOCKED { color: var(--qc-bad); border-color: var(--qc-bad); }
+.qg-qc-status-CANCELLED,
+.qg-qc-status-QUEUED { color: var(--qc-warn); border-color: var(--qc-warn); }
+
+.qg-qc-audit {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.qg-qc-audit li {
+  color: var(--qc-muted);
+  overflow-wrap: anywhere;
+}
+
+.qg-qc-empty { margin: 0; color: var(--qc-muted); }

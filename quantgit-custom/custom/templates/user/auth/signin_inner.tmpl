@@ -1,0 +1,116 @@
+{{/*
+  QuantGit override of Gitea 28.4.0 templates/user/auth/signin_inner.tmpl (Wave 47).
+  One primary CTA (QuantID SSO) at the top, an "OR SIGN IN WITH PASSWORD" divider,
+  the password form with a secondary outline Sign In button, and the passkey button
+  below. Gitea field names, form actions, captcha and passkey hooks are unchanged.
+*/}}
+<div class="ui container fluid qg-auth-card">
+	{{if or (not .LinkAccountMode) (and .LinkAccountMode .LinkAccountModeSignIn)}}
+	{{template "base/alert" .}}
+	{{end}}
+	<h4 class="ui top attached header center">
+		{{if .LinkAccountMode}}
+			{{ctx.Locale.Tr "auth.oauth_signin_title"}}
+		{{else}}
+			{{ctx.Locale.Tr "auth.login_userpass"}}
+		{{end}}
+	</h4>
+	<div class="ui attached segment">
+		{{$showExternalAuthMethods := or .OAuth2Providers .EnableOpenIDSignIn .EnableSSPI}}
+		{{if $showExternalAuthMethods}}
+			<div id="external-login-navigator" class="tw-py-1 tw-flex tw-flex-col tw-gap-3 qg-auth-sso">
+				{{range $provider := .OAuth2Providers}}
+					{{$display := $provider.DisplayName}}
+					{{/* "QuantMail" is the legacy login_source name from before Wave 47; both names render Continue with QuantID. */}}
+					{{if or (eq $display "QuantMail") (eq $display "QuantID")}}
+					<a class="ui primary button external-login-link tw-gap-3 qg-auth-sso-btn" data-require-appurl-check="true" rel="nofollow" href="{{AppSubUrl}}/user/oauth2/{{$display | PathEscape}}">
+						<img class="tw-object-contain qg-sso-icon" width="24" height="24" src="{{AssetUrlPrefix}}/img/quantid.svg" alt="" aria-hidden="true">
+						<span>Continue with QuantID</span>
+					</a>
+					{{else}}
+					<a class="ui primary button external-login-link tw-gap-3 qg-auth-sso-btn" data-require-appurl-check="true" rel="nofollow" href="{{AppSubUrl}}/user/oauth2/{{$display | PathEscape}}">
+						{{$provider.IconHTML 24}}
+						<span>{{ctx.Locale.Tr "sign_in_with_provider" $display}}</span>
+					</a>
+					{{end}}
+				{{end}}
+				{{if .EnableOpenIDSignIn}}
+				<a class="ui button external-login-link tw-gap-3 qg-auth-sso-btn qg-auth-sso-secondary" data-require-appurl-check="true" rel="nofollow" href="{{AppSubUrl}}/user/login/openid">
+					{{svg "fontawesome-openid" 24}}
+					<span>{{ctx.Locale.Tr "sign_in_with_provider" "OpenID"}}</span>
+				</a>
+				{{end}}
+				{{if .EnableSSPI}}
+				<a class="ui button external-login-link tw-gap-3 qg-auth-sso-btn qg-auth-sso-secondary" data-require-appurl-check="true" rel="nofollow" href="{{AppSubUrl}}/user/login?auth_with_sspi=1">
+					{{svg "fontawesome-windows" 24}}
+					<span>Windows SSPI</span>
+				</a>
+				{{end}}
+			</div>
+		{{end}}
+		{{if and $showExternalAuthMethods .EnablePasswordSignInForm}}
+			<div class="divider divider-text qg-auth-divider"><span>OR SIGN IN WITH PASSWORD</span></div>
+		{{end}}
+		{{if .EnablePasswordSignInForm}}
+		<form class="ui form qg-auth-form" action="{{.SignInLink}}" method="post">
+			<div class="required field {{if and (.Err_UserName) (or (not .LinkAccountMode) (and .LinkAccountMode .LinkAccountModeSignIn))}}error{{end}}">
+				<label for="user_name">{{ctx.Locale.Tr "home.uname_holder"}}</label>
+				<input id="user_name" type="text" name="user_name" value="{{.user_name}}" autocomplete="username" autofocus required tabindex="1">
+			</div>
+			{{if or (not .DisablePassword) .LinkAccountMode}}
+			<div class="required field {{if and (.Err_Password) (or (not .LinkAccountMode) (and .LinkAccountMode .LinkAccountModeSignIn))}}error{{end}}">
+				<div class="tw-flex tw-mb-1 qg-auth-label-row">
+					<label for="password" class="tw-flex-1">{{ctx.Locale.Tr "password"}}</label>
+					<a class="qg-auth-forgot" href="{{AppSubUrl}}/user/forgot_password" tabindex="4">{{ctx.Locale.Tr "auth.forgot_password"}}</a>
+				</div>
+				<div class="qg-password-wrap">
+					<input id="password" name="password" type="password" value="{{.password}}" autocomplete="current-password" required tabindex="2">
+					<button type="button" class="qg-password-toggle" data-qg-password-toggle="password" aria-label="Show password" aria-pressed="false" title="Show password"><span class="qg-password-toggle-label">Show</span></button>
+				</div>
+			</div>
+			{{end}}
+			{{if not .LinkAccountMode}}
+			<div class="inline field qg-auth-remember">
+				<div class="ui checkbox">
+					<label>{{ctx.Locale.Tr "auth.remember_me"}}</label>
+					<input name="remember" type="checkbox" tabindex="5">
+				</div>
+			</div>
+			{{end}}
+
+			{{template "user/auth/captcha" .}}
+
+			<div class="field">
+				<button type="submit" class="ui button qg-auth-submit tw-w-full" tabindex="3">
+					{{if .LinkAccountMode}}
+						{{ctx.Locale.Tr "auth.oauth_signin_submit"}}
+					{{else}}
+						{{ctx.Locale.Tr "sign_in"}}
+					{{end}}
+				</button>
+			</div>
+		</form>
+		{{end}}
+		{{if not .LinkAccountMode}}
+		<p class="qg-auth-invite">Need access? Ask your org admin to invite you.</p>
+		{{end}}
+	</div>
+</div>
+
+{{if or .EnablePasskeyAuth .ShowRegistrationButton}}
+<div class="ui container fluid">
+	<div class="ui attached segment header top tw-max-w-2xl tw-m-auto tw-flex tw-flex-col tw-items-center qg-auth-passkey">
+		{{if .EnablePasskeyAuth}}
+			{{template "user/auth/webauthn_error" .}}
+			<a class="signin-passkey qg-auth-passkey-btn">{{ctx.Locale.Tr "auth.signin_passkey"}}</a>
+		{{end}}
+
+		{{if .ShowRegistrationButton}}
+			<div class="field">
+				<span>{{ctx.Locale.Tr "auth.need_account"}}</span>
+				<a href="{{AppSubUrl}}/user/sign_up">{{ctx.Locale.Tr "auth.sign_up_now"}}</a>
+			</div>
+		{{end}}
+	</div>
+</div>
+{{end}}

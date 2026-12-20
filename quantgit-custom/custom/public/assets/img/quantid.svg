@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none" role="img" aria-label="QuantID">
+  <defs>
+    <linearGradient id="qid-orbit-mark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7C5CFF"/>
+      <stop offset="0.55" stop-color="#4F8BFF"/>
+      <stop offset="1" stop-color="#22D3EE"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#141821"/>
+  <rect x="10" y="10" width="492" height="492" rx="102" fill="none" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="6"/>
+  <circle cx="256" cy="242" r="122" fill="none" stroke="url(#qid-orbit-mark)" stroke-width="54"/>
+  <path d="M320 312L392 390" fill="none" stroke="url(#qid-orbit-mark)" stroke-width="54" stroke-linecap="round"/>
+  <circle cx="352" cy="110" r="24" fill="#22D3EE"/>
+  <circle cx="146" cy="356" r="17" fill="#7C5CFF"/>
+  <circle cx="256" cy="242" r="26" fill="#F3F4F6"/>
+  <circle cx="256" cy="242" r="12" fill="#0B0D12"/>
+</svg>

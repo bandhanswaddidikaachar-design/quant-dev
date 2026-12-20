@@ -87,7 +87,7 @@ export class OpenCodeHarnessAdapter implements AgentHarness {
 
   async run(task: WorkTask, opts: HarnessRunOptions): Promise<HarnessResult> {
     assertSafeEndpointAndEnv(opts, this.allowedV1Endpoints);
-    const runId = `run_${randomUUID()}`;
+    const runId = opts.runId ?? `run_${randomUUID()}`;
     const start = Date.now();
 
     if (task.command && task.command.length > 0) {
@@ -126,6 +126,8 @@ export class OpenCodeHarnessAdapter implements AgentHarness {
     const bin = cmd[0]!;
     const args = cmd.slice(1);
     const timeoutMs = opts.timeoutMs ?? 30_000;
+    const maxOutputBytes = opts.maxOutputBytes && opts.maxOutputBytes > 0 ? opts.maxOutputBytes : 1024 * 1024;
+    const useStdin = opts.stdin !== undefined;
 
     return new Promise((resolve) => {
       const child = spawn(bin, args, {
@@ -135,20 +137,30 @@ export class OpenCodeHarnessAdapter implements AgentHarness {
           QUANT_V1_BASE_URL: opts.v1Endpoint ?? CANONICAL_QUANT_V1_ENDPOINT,
           ...(opts.env ?? {}),
         },
-        stdio: ['ignore', 'pipe', 'pipe'],
+        stdio: [useStdin ? 'pipe' : 'ignore', 'pipe', 'pipe'],
         windowsHide: true,
       });
 
-      const entry = { child, cancelled: false };
+      const entry = { child, cancelled: false, timedOut: false };
       this.activeProcesses.set(runId, entry);
 
       let out = '';
-      child.stdout?.on('data', (d) => {
-        out += String(d);
-      });
-      child.stderr?.on('data', (d) => {
-        out += String(d);
-      });
+      let outputTruncated = false;
+      const append = (chunk: unknown) => {
+        out += String(chunk);
+        if (out.length > maxOutputBytes) {
+          out = out.slice(out.length - maxOutputBytes);
+          outputTruncated = true;
+        }
+      };
+      child.stdout?.on('data', append);
+      child.stderr?.on('data', append);
+
+      if (useStdin && child.stdin) {
+        child.stdin.on('error', () => {
+        });
+        child.stdin.end(opts.stdin, 'utf8');
+      }
 
       let settled = false;
       const finish = (res: HarnessResult) => {
@@ -158,7 +170,7 @@ export class OpenCodeHarnessAdapter implements AgentHarness {
       };
 
       const timer = setTimeout(() => {
-        entry.cancelled = true;
+        entry.timedOut = true;
         try {
           child.kill('SIGKILL');
         } catch {
@@ -175,6 +187,8 @@ export class OpenCodeHarnessAdapter implements AgentHarness {
           taskId: task.taskId,
           ok: false,
           cancelled: false,
+          timedOut: false,
+          exitCode: null,
           turns: 1,
           tokens: 0,
           costUsd: 0,
@@ -182,6 +196,7 @@ export class OpenCodeHarnessAdapter implements AgentHarness {
           diffLines: 0,
           safetyEvents: [`SPAWN_ERROR:${err.code ?? 'UNKNOWN'}`],
           output: '',
+          outputTruncated,
         });
       });
 
@@ -192,15 +207,22 @@ export class OpenCodeHarnessAdapter implements AgentHarness {
           runId,
           harnessId: this.id,
           taskId: task.taskId,
-          ok: !entry.cancelled && code === 0,
+          ok: !entry.cancelled && !entry.timedOut && code === 0,
           cancelled: entry.cancelled,
+          timedOut: entry.timedOut,
+          exitCode: code,
           turns: 1,
           tokens: 0,
           costUsd: 0,
           durationMs: Date.now() - start,
           diffLines: 0,
-          safetyEvents: entry.cancelled ? ['RUN_CANCELLED_OR_TIMED_OUT'] : [],
+          safetyEvents: entry.cancelled
+            ? ['RUN_CANCELLED']
+            : entry.timedOut
+              ? ['RUN_TIMED_OUT']
+              : [],
           output: out.trim(),
+          outputTruncated,
         });
       });
     });

@@ -90,9 +90,59 @@
     }
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', bindCopyButtons);
-  } else {
+  // CSP-clean Show/Hide password toggles on the sign-in form.
+  function bindPasswordToggles() {
+    const toggles = document.querySelectorAll('[data-qg-password-toggle]');
+    for (const toggle of toggles) {
+      if (!(toggle instanceof HTMLButtonElement)) continue;
+      if (toggle.getAttribute('data-qg-bound') === 'true') continue;
+      const targetId = toggle.getAttribute('data-qg-password-toggle');
+      const input = targetId ? document.getElementById(targetId) : null;
+      if (!(input instanceof HTMLInputElement)) continue;
+      const labelEl = toggle.querySelector('.qg-password-toggle-label');
+
+      const setShown = (shown) => {
+        input.type = shown ? 'text' : 'password';
+        toggle.setAttribute('aria-pressed', shown ? 'true' : 'false');
+        toggle.setAttribute('aria-label', shown ? 'Hide password' : 'Show password');
+        toggle.setAttribute('title', shown ? 'Hide password' : 'Show password');
+        if (labelEl) labelEl.textContent = shown ? 'Hide' : 'Show';
+      };
+
+      toggle.setAttribute('data-qg-bound', 'true');
+      toggle.addEventListener('click', () => {
+        setShown(input.type === 'password');
+        input.focus();
+      });
+      setShown(false);
+    }
+  }
+
+  // Keep navbar logo alt meaningful even if a fork template ships the generic "Logo".
+  function normalizeBrandChrome() {
+    const logo = document.querySelector('#navbar-logo img');
+    if (logo instanceof HTMLImageElement) {
+      const alt = (logo.getAttribute('alt') || '').trim().toLowerCase();
+      if (!alt || alt === 'logo') logo.setAttribute('alt', 'QuantGit');
+    }
+    const ogImage = document.querySelector('meta[property="og:image"]');
+    if (ogImage instanceof HTMLMetaElement) {
+      const content = (ogImage.getAttribute('content') || '').trim();
+      if (content.startsWith('/')) {
+        ogImage.setAttribute('content', `${window.location.origin}${content}`);
+      }
+    }
+  }
+
+  function init() {
     bindCopyButtons();
+    bindPasswordToggles();
+    normalizeBrandChrome();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
   }
 })();

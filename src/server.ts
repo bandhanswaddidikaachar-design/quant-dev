@@ -11,7 +11,7 @@
 //   - Quanty MCP Server (`/mcp` manifest + `/mcp/invoke` with fail-closed 403
 //     APPROVAL_REQUIRED gate on destructive `git_merge_pr`)
 
-import { randomUUID } from 'node:crypto';
+import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
@@ -55,6 +55,45 @@ import {
 import { QuantCodeEngine, type CommitPlanInput, type RecordMutationInput, type RunVerificationInput, type StartQuantCodeRunInput } from './quantcode/plan-execute-controller.js';
 import type { QuantCodeStep } from './quantcode/types.js';
 import { QuantCodeError } from './quantcode/verification-gate.js';
+import {
+  QUANT_CODE_MAX_WEBHOOK_BODY_BYTES,
+  QUANT_CODE_WEBHOOK_PATH,
+  QuantCodeDispatcher,
+  buildQuantCodeBranchName,
+  buildQuantCodePrompt,
+  createGiteaSenderPermissionResolver,
+  resolveQuantCodeRouterEndpoint,
+  resolveQuantCodeRouterModel,
+  type QuantCodeExecutor,
+} from './quantcode/gitea-webhook-dispatcher.js';
+import {
+  IssueAnalysisError,
+  buildIssueAnalysisMessages,
+  fetchGiteaIssue,
+  normalizeAnalysisRepo,
+  normalizeInstruction,
+  parseIssueNumber,
+  requestIssuePlan,
+} from './quantcode/issue-analysis.js';
+import {
+  extractGiteaAuthCredential,
+  isQuantCodeRepoAllowed,
+  parseQuantCodeAllowedRepos,
+  verifyGiteaCredential,
+  verifyGiteaRepoAccess,
+} from './quantcode/gitea-auth.js';
+import { renderQuantCodePanelHtml } from './quantcode/panel-page.js';
+import {
+  JsonFileQuantCodeJobStore,
+  QUANTCODE_JOB_STATE_FILENAME,
+  type QuantCodeJobStore,
+} from './quantcode/job-store.js';
+import {
+  LocalOpenCodeExecutor,
+  QUANTCODE_DEFAULT_GATE_TIMEOUT_MS,
+  QUANTCODE_DEFAULT_OPENCODE_MAX_OUTPUT_BYTES,
+  QUANTCODE_DEFAULT_OPENCODE_TIMEOUT_MS,
+} from './quantcode/local-opencode-executor.js';
 import os from 'node:os';
 
 export interface QuantDevMcpToolDescriptor {
@@ -250,6 +289,40 @@ export interface QuantDevServerDeps {
   readonly store?: QuantStoreService;
   readonly mcpApprovals?: McpApprovalRegistry;
   readonly quantCodeEngine?: QuantCodeEngine;
+  readonly quantCodeDispatcher?: QuantCodeDispatcher;
+  readonly quantCodeWebhookSecret?: string;
+  readonly quantCodeAllowRepos?: readonly string[] | string;
+  readonly quantCodeAllowedRepos?: readonly string[] | string;
+  readonly quantCodeGiteaAuthTimeoutMs?: number;
+  readonly quantCodeSenderPermission?: (
+    repo: string,
+    sender: string,
+  ) => Promise<string | undefined> | string | undefined;
+  readonly quantCodeGiteaBaseUrl?: string;
+  readonly quantCodeGiteaToken?: string;
+  readonly quantCodePermissionTimeoutMs?: number;
+  readonly quantCodeRouterEndpoint?: string;
+  readonly quantCodeModel?: string;
+  readonly quantCodeBotLogin?: string;
+  readonly quantCodeAdminToken?: string;
+  readonly quantCodeStatusTrustLoopback?: boolean;
+  readonly quantCodeExecutor?: QuantCodeExecutor;
+  readonly quantCodeExecutorMode?: string;
+  readonly quantCodeOpencodeBin?: string;
+  readonly quantCodeReposRoot?: string;
+  readonly quantCodeOpencodeTimeoutMs?: number;
+  readonly quantCodeOpencodeMaxOutputBytes?: number;
+  readonly quantCodeOpencodeReadOnly?: boolean;
+  readonly quantCodeAllowUntrustedLocal?: boolean;
+  readonly quantCodeGateTimeoutMs?: number;
+  readonly quantCodeStateDir?: string;
+  readonly quantCodeJobStore?: QuantCodeJobStore;
+  readonly quantCodeJobTtlMs?: number;
+  readonly quantCodeRouterApiKey?: string;
+  readonly quantCodeAnalysisTimeoutMs?: number;
+  readonly quantCodeIssueFetchTimeoutMs?: number;
+  readonly quantCodeDispatchRateLimitPerMin?: number;
+  readonly quantCodeFetchImpl?: typeof fetch;
   readonly now?: () => Date;
 }
 
@@ -260,6 +333,7 @@ export interface QuantDevServerInstance {
   readonly store: QuantStoreService;
   readonly mcpApprovals: McpApprovalRegistry;
   readonly quantCodeEngine: QuantCodeEngine;
+  readonly quantCodeDispatcher: QuantCodeDispatcher;
   listen: (port?: number, host?: string) => Promise<{ port: number; host: string; url: string }>;
   close: () => Promise<void>;
 }
@@ -319,6 +393,33 @@ async function readJsonBody<T>(req: IncomingMessage): Promise<T> {
   }
 }
 
+async function readRawBody(
+  req: IncomingMessage,
+  maxBytes: number,
+): Promise<{ readonly ok: true; readonly body: Buffer } | { readonly ok: false; readonly status: 400 | 413 }> {
+  const declared = Number(req.headers['content-length']);
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    req.resume();
+    return { ok: false, status: 413 };
+  }
+  const chunks: Buffer[] = [];
+  let totalBytes = 0;
+  try {
+    for await (const chunk of req) {
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      totalBytes += buf.length;
+      if (totalBytes > maxBytes) {
+        req.resume();
+        return { ok: false, status: 413 };
+      }
+      chunks.push(buf);
+    }
+  } catch {
+    return { ok: false, status: 400 };
+  }
+  return { ok: true, body: Buffer.concat(chunks) };
+}
+
 interface McpInvokeBody {
   tool?: string;
   toolName?: string;
@@ -327,13 +428,266 @@ interface McpInvokeBody {
   principal?: { sub?: string; tenantId?: string };
 }
 
+function isLoopbackAddress(addr: string | undefined): boolean {
+  if (!addr) return false;
+  return addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1';
+}
+
+function timingSafeTokenEqual(provided: string, expected: string): boolean {
+  const a = Buffer.from(provided, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length || a.length === 0) return false;
+  return timingSafeEqual(a, b);
+}
+
+function extractAdminToken(
+  headers: IncomingMessage['headers'],
+): string | undefined {
+  for (const [key, value] of Object.entries(headers)) {
+    const lower = key.toLowerCase();
+    const raw = Array.isArray(value) ? value[0] : value;
+    if (typeof raw !== 'string') continue;
+    if (lower === 'x-quant-admin-token' && raw.trim()) return raw.trim();
+    if (lower === 'authorization' && /^Bearer\s+/i.test(raw)) {
+      const token = raw.replace(/^Bearer\s+/i, '').trim();
+      if (token) return token;
+    }
+  }
+  return undefined;
+}
+
+function headerByName(
+  headers: IncomingMessage['headers'],
+  name: string,
+): string | undefined {
+  const wanted = name.toLowerCase();
+  for (const [key, value] of Object.entries(headers)) {
+    if (key.toLowerCase() !== wanted) continue;
+    const raw = Array.isArray(value) ? value[0] : value;
+    if (typeof raw === 'string') return raw;
+  }
+  return undefined;
+}
+
 export function createQuantDevServer(deps: QuantDevServerDeps = {}): QuantDevServerInstance {
   const now = deps.now ?? (() => new Date());
   const gitHub = deps.gitHub ?? new QuantGitHubEngine({ now });
-  const agentOrchestrator = deps.agentOrchestrator ?? new CodingAgentOrchestrator(gitHub, { now });
+  const routerEndpoint = resolveQuantCodeRouterEndpoint(
+    deps.quantCodeRouterEndpoint ??
+      process.env.QUANTCODE_ROUTER_ENDPOINT ??
+      process.env.QUANT_ROUTER_URL,
+  );
+  const routerModel = resolveQuantCodeRouterModel(
+    deps.quantCodeModel ?? process.env.QUANTCODE_MODEL ?? process.env.QUANT_ROUTER_MODEL,
+  );
+  const agentOrchestrator =
+    deps.agentOrchestrator ??
+    new CodingAgentOrchestrator(gitHub, {
+      now,
+      defaultRouterEndpoint: routerEndpoint,
+      defaultModel: routerModel,
+    });
   const store = deps.store ?? new QuantStoreService({ gitHub, now });
   const mcpApprovals = deps.mcpApprovals ?? new McpApprovalRegistry(now);
   const quantCodeEngine = deps.quantCodeEngine ?? new QuantCodeEngine({ mcpApprovals, now });
+  const envAllowRepos =
+    process.env.QUANTCODE_ALLOWED_REPOS ?? process.env.QUANTCODE_ALLOW_REPOS;
+  const configuredAllowRepos =
+    deps.quantCodeAllowedRepos ??
+    deps.quantCodeAllowRepos ??
+    (envAllowRepos && envAllowRepos.trim().length > 0 ? envAllowRepos : undefined);
+  const panelAllowedRepos = parseQuantCodeAllowedRepos(configuredAllowRepos);
+  const giteaBaseUrl =
+    deps.quantCodeGiteaBaseUrl ??
+    process.env.QUANTCODE_GITEA_BASE_URL ??
+    process.env.GITEA_BASE_URL;
+  const giteaToken =
+    deps.quantCodeGiteaToken ??
+    process.env.QUANTCODE_GITEA_TOKEN ??
+    process.env.GITEA_TOKEN;
+  const envTimeout = Number(process.env.QUANTCODE_PERMISSION_TIMEOUT_MS);
+  const permissionTimeoutMs =
+    deps.quantCodePermissionTimeoutMs ??
+    (Number.isFinite(envTimeout) && envTimeout > 0 ? envTimeout : undefined);
+  const senderPermission =
+    deps.quantCodeSenderPermission ??
+    (giteaBaseUrl && giteaToken
+      ? createGiteaSenderPermissionResolver({
+          baseUrl: giteaBaseUrl,
+          token: giteaToken,
+          ...(permissionTimeoutMs !== undefined ? { timeoutMs: permissionTimeoutMs } : {}),
+        })
+      : undefined);
+  const botLogin =
+    deps.quantCodeBotLogin ?? process.env.QUANTCODE_BOT_LOGIN ?? undefined;
+  const executorMode = String(
+    deps.quantCodeExecutorMode ?? process.env.QUANTCODE_EXECUTOR_MODE ?? 'orchestrator',
+  )
+    .trim()
+    .toLowerCase();
+  const positiveNumber = (value: string | undefined, fallback: number): number => {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+  };
+  const boolFlag = (value: string | undefined, fallback: boolean): boolean => {
+    if (value === undefined || value.trim() === '') return fallback;
+    const normalized = value.trim().toLowerCase();
+    if (normalized === '1' || normalized === 'true' || normalized === 'yes' || normalized === 'on') {
+      return true;
+    }
+    if (normalized === '0' || normalized === 'false' || normalized === 'no' || normalized === 'off') {
+      return false;
+    }
+    return fallback;
+  };
+  let selectedExecutor: QuantCodeExecutor | undefined = deps.quantCodeExecutor;
+  if (!selectedExecutor) {
+    if (executorMode === 'opencode-local') {
+      const opencodeBin =
+        deps.quantCodeOpencodeBin ?? process.env.QUANTCODE_OPENCODE_BIN ?? '';
+      const reposRoot = deps.quantCodeReposRoot ?? process.env.QUANTCODE_REPOS_ROOT ?? '';
+      const candidate = new LocalOpenCodeExecutor({
+        orchestrator: agentOrchestrator,
+        opencodeBin,
+        reposRoot,
+        allowedV1Endpoints: [routerEndpoint],
+        timeoutMs:
+          deps.quantCodeOpencodeTimeoutMs ??
+          positiveNumber(process.env.QUANTCODE_OPENCODE_TIMEOUT_MS, QUANTCODE_DEFAULT_OPENCODE_TIMEOUT_MS),
+        maxOutputBytes:
+          deps.quantCodeOpencodeMaxOutputBytes ??
+          positiveNumber(
+            process.env.QUANTCODE_OPENCODE_MAX_OUTPUT_BYTES,
+            QUANTCODE_DEFAULT_OPENCODE_MAX_OUTPUT_BYTES,
+          ),
+        readOnly:
+          deps.quantCodeOpencodeReadOnly ??
+          boolFlag(process.env.QUANTCODE_OPENCODE_READ_ONLY, true),
+        allowUntrustedRepos:
+          deps.quantCodeAllowUntrustedLocal ??
+          boolFlag(process.env.QUANTCODE_ALLOW_UNTRUSTED_LOCAL, false),
+        gateTimeoutMs:
+          deps.quantCodeGateTimeoutMs ??
+          positiveNumber(process.env.QUANTCODE_GATE_TIMEOUT_MS, QUANTCODE_DEFAULT_GATE_TIMEOUT_MS),
+      });
+      if (candidate.preflightError() === null) {
+        selectedExecutor = candidate;
+      }
+    } else if (executorMode === 'orchestrator' || executorMode === '') {
+      selectedExecutor = agentOrchestrator;
+    } else {
+      selectedExecutor = undefined;
+    }
+  }
+  const stateDirRaw = (deps.quantCodeStateDir ?? process.env.QUANTCODE_STATE_DIR ?? '').trim();
+  const jobStore =
+    deps.quantCodeJobStore ??
+    (stateDirRaw
+      ? new JsonFileQuantCodeJobStore(
+          path.join(path.resolve(stateDirRaw), QUANTCODE_JOB_STATE_FILENAME),
+        )
+      : undefined);
+  const envJobTtl = Number(process.env.QUANTCODE_JOB_TTL_MS);
+  const jobTtlMs =
+    deps.quantCodeJobTtlMs ??
+    (Number.isFinite(envJobTtl) && envJobTtl > 0 ? envJobTtl : undefined);
+  const quantCodeDispatcher =
+    deps.quantCodeDispatcher ??
+    new QuantCodeDispatcher({
+      webhookSecret: deps.quantCodeWebhookSecret ?? process.env.QUANTCODE_WEBHOOK_SECRET ?? '',
+      ...(configuredAllowRepos !== undefined ? { allowRepos: configuredAllowRepos } : {}),
+      ...(senderPermission ? { getSenderPermission: senderPermission } : {}),
+      ...(botLogin ? { botLogin } : {}),
+      executor: selectedExecutor,
+      ...(jobStore ? { jobStore } : {}),
+      ...(jobTtlMs !== undefined ? { jobTtlMs } : {}),
+      gitHub,
+      routerEndpoint,
+      model: routerModel,
+      now,
+    });
+  const adminToken =
+    deps.quantCodeAdminToken ?? process.env.QUANTCODE_ADMIN_TOKEN ?? undefined;
+  const trustLoopbackStatus =
+    deps.quantCodeStatusTrustLoopback ??
+    process.env.QUANTCODE_STATUS_TRUST_LOOPBACK !== '0';
+  const giteaAuthTimeoutMs = (() => {
+    if (deps.quantCodeGiteaAuthTimeoutMs !== undefined && deps.quantCodeGiteaAuthTimeoutMs > 0) {
+      return deps.quantCodeGiteaAuthTimeoutMs;
+    }
+    const envValue = Number(process.env.QUANTCODE_GITEA_AUTH_TIMEOUT_MS);
+    return Number.isFinite(envValue) && envValue > 0 ? envValue : 8000;
+  })();
+  const routerApiKey = String(
+    deps.quantCodeRouterApiKey ??
+      process.env.QUANTCODE_ROUTER_API_KEY ??
+      process.env.QUANTY_API_KEY ??
+      '',
+  ).trim();
+  const analysisFetchImpl: typeof fetch = deps.quantCodeFetchImpl ?? fetch;
+  const analysisTimeoutMs = (() => {
+    const envValue = Number(process.env.QUANTCODE_ANALYSIS_TIMEOUT_MS);
+    if (deps.quantCodeAnalysisTimeoutMs !== undefined && deps.quantCodeAnalysisTimeoutMs > 0) {
+      return deps.quantCodeAnalysisTimeoutMs;
+    }
+    return Number.isFinite(envValue) && envValue > 0 ? envValue : 90_000;
+  })();
+  const issueFetchTimeoutMs = deps.quantCodeIssueFetchTimeoutMs ?? 10_000;
+  const dispatchRateLimitPerMin = (() => {
+    const envValue = Number(process.env.QUANTCODE_PANEL_RATE_LIMIT_PER_MIN);
+    if (deps.quantCodeDispatchRateLimitPerMin !== undefined && deps.quantCodeDispatchRateLimitPerMin > 0) {
+      return deps.quantCodeDispatchRateLimitPerMin;
+    }
+    return Number.isFinite(envValue) && envValue > 0 ? envValue : 10;
+  })();
+  const panelRateBuckets = new Map<string, number[]>();
+  const authenticateGiteaRequest = async (
+    headers: IncomingMessage['headers'],
+  ): Promise<{
+    readonly credential: NonNullable<ReturnType<typeof extractGiteaAuthCredential>>;
+    readonly user: NonNullable<Awaited<ReturnType<typeof verifyGiteaCredential>>>;
+  } | null> => {
+    const credential = extractGiteaAuthCredential(headers);
+    if (!credential) return null;
+    const user = await verifyGiteaCredential({
+      baseUrl: giteaBaseUrl,
+      credential,
+      fetchImpl: analysisFetchImpl,
+      timeoutMs: giteaAuthTimeoutMs,
+    });
+    if (!user) return null;
+    return { credential, user };
+  };
+  const panelClientKey = (
+    headers: IncomingMessage['headers'],
+    remoteAddress: string | undefined,
+  ): string => {
+    const forwarded = headerByName(headers, 'x-forwarded-for');
+    if (forwarded) {
+      const first = forwarded.split(',')[0]?.trim();
+      if (first) return first;
+    }
+    return remoteAddress ?? 'unknown';
+  };
+  const allowPanelDispatch = (key: string): boolean => {
+    const nowMs = now().getTime();
+    const cutoff = nowMs - 60_000;
+    const existing = panelRateBuckets.get(key) ?? [];
+    const recent = existing.filter((ts) => ts > cutoff);
+    if (recent.length >= dispatchRateLimitPerMin) {
+      panelRateBuckets.set(key, recent);
+      return false;
+    }
+    recent.push(nowMs);
+    panelRateBuckets.set(key, recent);
+    if (panelRateBuckets.size > 2000) {
+      for (const [bucketKey, timestamps] of panelRateBuckets) {
+        if (panelRateBuckets.size <= 1000) break;
+        if (timestamps.every((ts) => ts <= cutoff)) panelRateBuckets.delete(bucketKey);
+      }
+    }
+    return true;
+  };
   const workItemWorker = new AutonomousWorkItemWorker({
     workspaceRoot: path.join(os.tmpdir(), 'quant-dev-workitems'),
     receiptSigningKey:
@@ -367,18 +721,55 @@ export function createQuantDevServer(deps: QuantDevServerDeps = {}): QuantDevSer
           status: 'ok',
           service: 'quant-dev',
           version: '3.0.0',
-          modules: ['quant-git-hub', 'quant-hf-lfs', 'quant-coding-agents', 'quant-store', 'quantcode-antigravity'],
+          modules: ['quant-git-hub', 'quant-hf-lfs', 'quant-coding-agents', 'quant-store', 'quantcode-antigravity', 'quantcode-webhook-dispatcher'],
           stats: {
             repos: gitStats.repos,
             pullRequests: gitStats.pullRequests,
             lfsArtifacts: gitStats.lfsArtifacts,
             agentRuns: agentOrchestrator.listRuns().length,
             quantCodeRuns: quantCodeEngine.listRuns().length,
+            quantCodeWebhookJobs: quantCodeDispatcher.listJobs().length,
             storeListings: storeStats.listings,
             storeInstalls: storeStats.installs,
           },
           timestamp: now().toISOString(),
         });
+        return;
+      }
+
+      // POST /hooks/gitea — Gitea webhook dispatcher for Quant Code (raw-body HMAC, fail-closed)
+      if (pathname === QUANT_CODE_WEBHOOK_PATH) {
+        if (method !== 'POST') {
+          sendJson(res, 405, {
+            ok: false,
+            error: { code: 'METHOD_NOT_ALLOWED', message: 'Webhook endpoint accepts POST only' },
+          });
+          return;
+        }
+        if (!quantCodeDispatcher.isWebhookConfigured()) {
+          req.resume();
+          const result = quantCodeDispatcher.handleUnconfigured();
+          sendJson(res, result.statusCode, result.body);
+          return;
+        }
+        const raw = await readRawBody(req, QUANT_CODE_MAX_WEBHOOK_BODY_BYTES);
+        if (!raw.ok) {
+          if (raw.status === 413) {
+            const result = quantCodeDispatcher.handleOversizedBody();
+            sendJson(res, result.statusCode, result.body);
+            return;
+          }
+          sendJson(res, 400, {
+            ok: false,
+            error: { code: 'INVALID_REQUEST', message: 'Webhook body could not be read' },
+          });
+          return;
+        }
+        const result = await quantCodeDispatcher.handleDelivery({
+          headers: req.headers,
+          rawBody: raw.body,
+        });
+        sendJson(res, result.statusCode, result.body);
         return;
       }
 
@@ -647,6 +1038,7 @@ export function createQuantDevServer(deps: QuantDevServerDeps = {}): QuantDevSer
         const runId = decodeURIComponent(agentCompleteMatch[1] ?? '');
         const body = await readJsonBody<CompleteAgentRunInput>(req);
         const result = agentOrchestrator.completeRun(runId, body);
+        quantCodeDispatcher.syncJobs();
         sendJson(res, 200, result);
         return;
       }
@@ -717,6 +1109,338 @@ export function createQuantDevServer(deps: QuantDevServerDeps = {}): QuantDevSer
         const body = await readJsonBody<{ event: IncomingGitEvent; plan: WorkItemExecutionPlan }>(req);
         const record = await workItemWorker.processEvent(body.event, body.plan);
         sendJson(res, record.state === 'AWAITING_HUMAN_APPROVAL' ? 201 : 422, { workItem: record });
+        return;
+      }
+
+      // GET /quantcode — self-contained QuantCode panel (Gitea session required)
+      if ((method === 'GET' || method === 'HEAD') && (pathname === '/quantcode' || pathname === '/quantcode/')) {
+        const auth = await authenticateGiteaRequest(req.headers);
+        if (!auth) {
+          res.writeHead(302, {
+            location: `/user/login?redirect_to=${encodeURIComponent(pathname)}`,
+            'cache-control': 'no-store',
+            'content-length': 0,
+          });
+          res.end();
+          return;
+        }
+        const html = renderQuantCodePanelHtml();
+        res.writeHead(200, {
+          'content-type': 'text/html; charset=utf-8',
+          'content-length': Buffer.byteLength(html),
+          'cache-control': 'no-store',
+          'x-content-type-options': 'nosniff',
+          'referrer-policy': 'same-origin',
+          'x-frame-options': 'SAMEORIGIN',
+          'content-security-policy':
+            "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self' data:; base-uri 'none'; frame-ancestors 'self'",
+          'x-powered-by': 'QuantDev-Engine/3.0',
+        });
+        if (method === 'HEAD') res.end();
+        else res.end(html);
+        return;
+      }
+
+      // GET /quantcode/api/status — redacted panel status (Gitea session required)
+      if (method === 'GET' && pathname === '/quantcode/api/status') {
+        const auth = await authenticateGiteaRequest(req.headers);
+        if (!auth) {
+          sendJson(res, 401, {
+            ok: false,
+            error: {
+              code: 'UNAUTHORIZED',
+              message: 'QuantCode requires a valid QuantGit session or token',
+            },
+          });
+          return;
+        }
+        const rawStatus = quantCodeDispatcher.getStatus({ detail: true }) as Readonly<
+          Record<string, unknown>
+        >;
+        const rawJobsBlock = (rawStatus.jobs ?? {}) as Readonly<Record<string, unknown>>;
+        const jobsBlock: Record<string, unknown> = {};
+        for (const key of [
+          'total',
+          'queued',
+          'running',
+          'blocked',
+          'cancelled',
+          'failed',
+          'completed',
+          'active',
+        ]) {
+          if (typeof rawJobsBlock[key] === 'number') jobsBlock[key] = rawJobsBlock[key];
+        }
+        const recentJobsRaw = Array.isArray(rawStatus.recentJobs)
+          ? (rawStatus.recentJobs as readonly unknown[])
+          : [];
+        const recentJobs = recentJobsRaw.map((entry) => {
+          const job = (entry ?? {}) as Readonly<Record<string, unknown>>;
+          const safe: Record<string, unknown> = {};
+          for (const key of [
+            'jobId',
+            'repoFullName',
+            'issueNumber',
+            'issueTitle',
+            'mode',
+            'status',
+            'dispatchError',
+            'plan',
+            'createdAt',
+            'updatedAt',
+          ]) {
+            const value = job[key];
+            if (value !== undefined) safe[key] = value;
+          }
+          return safe;
+        });
+        const auditRaw = Array.isArray(rawStatus.auditTail)
+          ? (rawStatus.auditTail as readonly unknown[])
+          : [];
+        const auditTail = auditRaw.map((entry) => {
+          const audit = (entry ?? {}) as Readonly<Record<string, unknown>>;
+          const safe: Record<string, unknown> = {};
+          for (const key of ['ts', 'event', 'repo', 'issue', 'decision', 'job_id', 'error']) {
+            const value = audit[key];
+            if (value !== undefined && value !== null) safe[key] = value;
+          }
+          return safe;
+        });
+        sendJson(res, 200, {
+          ok: true,
+          service: 'quantcode',
+          redacted: true,
+          jobs: jobsBlock,
+          recentJobs,
+          auditTail,
+          analysis: {
+            available: Boolean(giteaBaseUrl && giteaToken),
+          },
+        });
+        return;
+      }
+
+      // POST /quantcode/api/dispatch — run a real read-only Quanty analysis for a QuantGit issue
+      if (pathname === '/quantcode/api/dispatch') {
+        const auth = await authenticateGiteaRequest(req.headers);
+        if (!auth) {
+          req.resume();
+          sendJson(res, 401, {
+            ok: false,
+            error: {
+              code: 'UNAUTHORIZED',
+              message: 'QuantCode dispatch requires a valid QuantGit session or token',
+            },
+          });
+          return;
+        }
+        if (method !== 'POST') {
+          sendJson(res, 405, {
+            ok: false,
+            error: { code: 'METHOD_NOT_ALLOWED', message: 'QuantCode dispatch accepts POST only' },
+          });
+          return;
+        }
+        if ((headerByName(req.headers, 'x-quantcode-request') ?? '').trim().toLowerCase() !== 'analyze') {
+          req.resume();
+          sendJson(res, 403, {
+            ok: false,
+            error: {
+              code: 'CSRF_HEADER_REQUIRED',
+              message: 'QuantCode dispatch requires the X-QuantCode-Request: analyze header',
+            },
+          });
+          return;
+        }
+        const contentType = (headerByName(req.headers, 'content-type') ?? '').toLowerCase();
+        if (!contentType.includes('application/json')) {
+          req.resume();
+          sendJson(res, 415, {
+            ok: false,
+            error: { code: 'JSON_REQUIRED', message: 'QuantCode dispatch requires application/json' },
+          });
+          return;
+        }
+        const body = await readJsonBody<{
+          repo?: unknown;
+          issueNumber?: unknown;
+          instruction?: unknown;
+        }>(req);
+        const repo = normalizeAnalysisRepo(body.repo);
+        const issueNum = parseIssueNumber(body.issueNumber);
+        const instruction = normalizeInstruction(body.instruction);
+        if (!giteaBaseUrl || !giteaToken) {
+          sendJson(res, 503, {
+            ok: false,
+            error: {
+              code: 'GITEA_NOT_CONFIGURED',
+              message: 'QuantCode dispatcher has no QuantGit read token configured',
+            },
+          });
+          return;
+        }
+        if (!isQuantCodeRepoAllowed(panelAllowedRepos, repo)) {
+          sendJson(res, 403, {
+            ok: false,
+            error: {
+              code: 'REPO_NOT_ALLOWED',
+              message: 'Repository is not in the QuantCode allowlist',
+            },
+          });
+          return;
+        }
+        const repoAccess = await verifyGiteaRepoAccess({
+          baseUrl: giteaBaseUrl,
+          repoFullName: repo,
+          credential: auth.credential,
+          fetchImpl: analysisFetchImpl,
+          timeoutMs: giteaAuthTimeoutMs,
+        });
+        if (!repoAccess) {
+          sendJson(res, 403, {
+            ok: false,
+            error: {
+              code: 'FORBIDDEN',
+              message: 'Authenticated QuantGit user cannot access this repository',
+            },
+          });
+          return;
+        }
+        const activeJob = quantCodeDispatcher.getActiveJobForIssue(repo, issueNum);
+        if (activeJob) {
+          sendJson(res, 409, {
+            ok: false,
+            error: {
+              code: 'ANALYSIS_ALREADY_RUNNING',
+              message: `QuantCode already has an active job for ${repo} #${issueNum}`,
+            },
+            job: activeJob,
+          });
+          return;
+        }
+        if (!allowPanelDispatch(panelClientKey(req.headers, req.socket.remoteAddress))) {
+          sendJson(res, 429, {
+            ok: false,
+            error: {
+              code: 'RATE_LIMITED',
+              message: `QuantCode dispatch is limited to ${dispatchRateLimitPerMin} analyses per minute`,
+            },
+          });
+          return;
+        }
+        const issue = await fetchGiteaIssue({
+          baseUrl: giteaBaseUrl,
+          token: giteaToken,
+          repo,
+          issueNumber: issueNum,
+          fetchImpl: analysisFetchImpl,
+          timeoutMs: issueFetchTimeoutMs,
+        });
+        const requestedBy = auth.user.login;
+        const branchName = buildQuantCodeBranchName(
+          issue.number,
+          issue.title || `issue-${issue.number}`,
+        );
+        const prompt = buildQuantCodePrompt({
+          repoFullName: repo,
+          issueNumber: issue.number,
+          title: issue.title,
+          body: issue.body,
+          branchName,
+          requestedBy,
+        });
+        const job = quantCodeDispatcher.startAnalysisJob({
+          repoFullName: repo,
+          issueNumber: issue.number,
+          issueTitle: issue.title,
+          requestedBy,
+          ...(instruction ? { instruction } : {}),
+          ...(issue.htmlUrl ? { issueUrl: issue.htmlUrl } : {}),
+          prompt,
+          idempotencyKey: `analysis:${repo}:issue:${issue.number}:${randomUUID().slice(0, 8)}`,
+        });
+        const messages = buildIssueAnalysisMessages({
+          repoFullName: repo,
+          issue,
+          ...(instruction ? { instruction } : {}),
+        });
+        void (async () => {
+          try {
+            const plan = await requestIssuePlan({
+              endpoint: routerEndpoint,
+              model: routerModel,
+              ...(routerApiKey ? { apiKey: routerApiKey } : {}),
+              messages,
+              fetchImpl: analysisFetchImpl,
+              timeoutMs: analysisTimeoutMs,
+            });
+            quantCodeDispatcher.completeAnalysisJob(job.jobId, plan);
+          } catch (err) {
+            const code = err instanceof IssueAnalysisError ? err.code : 'ANALYSIS_FAILED';
+            quantCodeDispatcher.failAnalysisJob(job.jobId, code);
+          }
+        })();
+        sendJson(res, 202, { ok: true, job });
+        return;
+      }
+
+      // Catch-all for any other /quantcode* path: still requires a verified Gitea session
+      if (pathname === '/quantcode' || pathname.startsWith('/quantcode/')) {
+        const auth = await authenticateGiteaRequest(req.headers);
+        if (pathname.startsWith('/quantcode/api/')) {
+          if (!auth) {
+            sendJson(res, 401, {
+              ok: false,
+              error: { code: 'UNAUTHORIZED', message: 'QuantCode requires a valid QuantGit session or token' },
+            });
+            return;
+          }
+          sendJson(res, 404, {
+            ok: false,
+            error: { code: 'NOT_FOUND', message: 'Unknown QuantCode API endpoint' },
+          });
+          return;
+        }
+        if (!auth) {
+          res.writeHead(302, {
+            location: `/user/login?redirect_to=${encodeURIComponent(pathname)}`,
+            'cache-control': 'no-store',
+            'content-length': 0,
+          });
+          res.end();
+          return;
+        }
+        sendJson(res, 404, {
+          ok: false,
+          error: { code: 'NOT_FOUND', message: 'Unknown QuantCode endpoint' },
+        });
+        return;
+      }
+
+      // QuantCode webhook dispatcher status (loopback or admin token; detail requires admin token)
+      if (method === 'GET' && pathname === '/v1/quantcode/status') {
+        const providedToken = extractAdminToken(req.headers);
+        let allowed = false;
+        let detail = false;
+        if (providedToken !== undefined) {
+          if (adminToken && timingSafeTokenEqual(providedToken, adminToken)) {
+            allowed = true;
+            detail = true;
+          }
+        } else if (trustLoopbackStatus && isLoopbackAddress(req.socket.remoteAddress)) {
+          allowed = true;
+        }
+        if (!allowed) {
+          sendJson(res, 401, {
+            ok: false,
+            error: {
+              code: 'STATUS_UNAUTHORIZED',
+              message: 'QuantCode status requires loopback access or a valid admin token',
+            },
+          });
+          return;
+        }
+        sendJson(res, 200, quantCodeDispatcher.getStatus({ detail }));
         return;
       }
 
@@ -813,6 +1537,17 @@ export function createQuantDevServer(deps: QuantDevServerDeps = {}): QuantDevSer
         });
         return;
       }
+      if (err instanceof IssueAnalysisError) {
+        sendJson(res, err.statusCode, {
+          ok: false,
+          error: {
+            code: err.code,
+            message: err.message,
+            ...(err.details ? { details: err.details } : {}),
+          },
+        });
+        return;
+      }
       if (err instanceof WorkItemError) {
         sendJson(res, 403, { error: { code: err.code, message: err.message } });
         return;
@@ -834,6 +1569,7 @@ export function createQuantDevServer(deps: QuantDevServerDeps = {}): QuantDevSer
     store,
     mcpApprovals,
     quantCodeEngine,
+    quantCodeDispatcher,
     listen: (port = Number(process.env.PORT ?? 4230), host = '127.0.0.1') =>
       new Promise((resolve, reject) => {
         server.once('error', reject);
@@ -862,9 +1598,10 @@ const isDirectMain =
 
 if (isDirectMain) {
   const port = Number(process.env.PORT ?? 4230);
+  const host = (process.env.HOST ?? '0.0.0.0').trim() || '0.0.0.0';
   const instance = createQuantDevServer();
   instance
-    .listen(port, '0.0.0.0')
+    .listen(port, host)
     .then(({ url }) => {
       console.log(`[quant-dev] QuantGit + Coding Agents + QuantStore listening on ${url}`);
     })

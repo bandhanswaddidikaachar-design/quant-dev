@@ -33,6 +33,9 @@ export interface HarnessRunOptions {
   readonly timeoutMs?: number;
   readonly v1Endpoint?: string;
   readonly env?: Readonly<Record<string, string>>;
+  readonly runId?: string;
+  readonly stdin?: string;
+  readonly maxOutputBytes?: number;
 }
 
 export interface HarnessCapabilities {
@@ -54,6 +57,9 @@ export interface HarnessResult {
   readonly diffLines: number;
   readonly safetyEvents: readonly string[];
   readonly output: string;
+  readonly exitCode?: number | null;
+  readonly timedOut?: boolean;
+  readonly outputTruncated?: boolean;
 }
 
 export interface AgentHarness {

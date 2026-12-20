@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="quantcode-status-url" content="/v1/quantcode/status">
+  <title>QuantCode · QuantGit</title>
+  <link rel="stylesheet" href="./panel.css">
+</head>
+<body>
+  <main class="qg-qc">
+    <header class="qg-qc-header">
+      <div>
+        <p class="qg-qc-eyebrow">QuantGit</p>
+        <h1>QuantCode</h1>
+        <p class="qg-qc-sub">Webhook dispatcher status, recent jobs, and audit tail.</p>
+      </div>
+      <div class="qg-qc-controls">
+        <a class="qg-qc-link" href="/">Back to QuantGit</a>
+        <button id="qc-refresh" type="button" class="qg-qc-btn">Refresh</button>
+      </div>
+    </header>
+
+    <section class="qg-qc-auth" aria-label="Status authentication">
+      <label for="qc-token">Admin token (optional, kept in this tab only)</label>
+      <div class="qg-qc-auth-row">
+        <input id="qc-token" type="password" autocomplete="off" spellcheck="false" placeholder="QUANTCODE_ADMIN_TOKEN">
+        <button id="qc-save-token" type="button" class="qg-qc-btn">Use token</button>
+        <button id="qc-clear-token" type="button" class="qg-qc-btn qg-qc-btn-ghost">Clear</button>
+      </div>
+      <p id="qc-note" class="qg-qc-note">Same-origin admin proxy: GET <code id="qc-endpoint"></code> (loopback or admin token required).</p>
+    </section>
+
+    <section id="qc-error" class="qg-qc-error" hidden role="alert"></section>
+
+    <section class="qg-qc-cards" aria-label="QuantCode summary">
+      <article class="qg-qc-card"><span class="qg-qc-card-label">Executor</span><strong id="qc-executor">—</strong></article>
+      <article class="qg-qc-card"><span class="qg-qc-card-label">Job store</span><strong id="qc-store">—</strong></article>
+      <article class="qg-qc-card"><span class="qg-qc-card-label">Webhook secret</span><strong id="qc-secret">—</strong></article>
+      <article class="qg-qc-card"><span class="qg-qc-card-label">Active jobs</span><strong id="qc-active">—</strong></article>
+    </section>
+
+    <section class="qg-qc-cards" aria-label="Job counts">
+      <article class="qg-qc-card"><span class="qg-qc-card-label">Total</span><strong id="qc-total">—</strong></article>
+      <article class="qg-qc-card"><span class="qg-qc-card-label">Running</span><strong id="qc-running">—</strong></article>
+      <article class="qg-qc-card"><span class="qg-qc-card-label">Completed</span><strong id="qc-completed">—</strong></article>
+      <article class="qg-qc-card"><span class="qg-qc-card-label">Failed</span><strong id="qc-failed">—</strong></article>
+      <article class="qg-qc-card"><span class="qg-qc-card-label">Blocked</span><strong id="qc-blocked">—</strong></article>
+      <article class="qg-qc-card"><span class="qg-qc-card-label">Cancelled</span><strong id="qc-cancelled">—</strong></article>
+    </section>
+
+    <section class="qg-qc-panel" aria-labelledby="qc-jobs-heading">
+      <div class="qg-qc-panel-head">
+        <h2 id="qc-jobs-heading">Recent jobs</h2>
+        <span id="qc-updated" class="qg-qc-meta"></span>
+      </div>
+      <div class="qg-qc-table-wrap">
+        <table class="qg-qc-table">
+          <thead>
+            <tr>
+              <th scope="col">Job</th>
+              <th scope="col">Repository</th>
+              <th scope="col">Issue</th>
+              <th scope="col">Branch</th>
+              <th scope="col">Status</th>
+              <th scope="col">Run</th>
+              <th scope="col">Updated</th>
+              <th scope="col">Error</th>
+            </tr>
+          </thead>
+          <tbody id="qc-jobs"></tbody>
+        </table>
+      </div>
+      <p id="qc-jobs-empty" class="qg-qc-empty" hidden>No QuantCode jobs yet.</p>
+    </section>
+
+    <section class="qg-qc-panel" aria-labelledby="qc-audit-heading">
+      <div class="qg-qc-panel-head">
+        <h2 id="qc-audit-heading">Audit tail</h2>
+      </div>
+      <ul id="qc-audit" class="qg-qc-audit"></ul>
+      <p id="qc-audit-empty" class="qg-qc-empty" hidden>No audit entries.</p>
+    </section>
+  </main>
+  <script src="./panel.js" defer></script>
+</body>
+</html>
