@@ -38,13 +38,10 @@
 	</section>
 	<section id="quantcode" class="qg-code-section" aria-labelledby="qg-code-heading">
 		<div class="qg-code-header">
-			<span class="qg-code-badge">{{svg "octicon-cpu" 14}}<span>QuantCode &middot; Live</span></span>
-			<h2 id="qg-code-heading" class="qg-code-title">Analyze any issue with Quanty &mdash; live</h2>
+			<span class="qg-code-badge">{{svg "octicon-cpu" 14}}<span>QuantCode</span></span>
+			<h2 id="qg-code-heading" class="qg-code-title">Turn issues into clear, ready-to-review plans</h2>
 			<p class="qg-code-subtitle tw-text-balance">
-				QuantCode is live in QuantGit. Open the panel, pick any repository issue, and <strong>Run QuantCode &middot; Analyze issue</strong>: the dispatcher reads the issue from QuantGit, asks Quanty for a grounded read-only plan, and stores the completed job with its plan for the whole team to read.
-			</p>
-			<p class="qg-code-subtitle tw-text-balance">
-				<a class="ui primary button qg-code-cta-primary" id="qg-open-quantcode" href="{{AppSubUrl}}/quantcode">{{svg "octicon-cpu" 16}}<span>Open QuantCode &middot; Analyze an issue</span></a>
+				QuantCode helps your team move faster inside QuantGit. Pick any repository issue, and QuantCode reads the context and prepares a grounded, read-only plan you can review before any code changes are made.
 			</p>
 		</div>
 		<div class="qg-code-grid">
@@ -52,45 +49,49 @@
 				<div class="qg-code-step">
 					<span class="qg-code-step-num" aria-hidden="true">1</span>
 					<div class="qg-code-step-body">
-						<h3>Ground &amp; route via Quanty <code>/v1</code></h3>
-						<p>Run <code>quanty setup</code> to wire <code>https://ai.quantrinity.in/v1</code>; QuantCode completes a read-only plan before touching files.</p>
+						<h3>Choose an issue</h3>
+						<p>Open any repository issue and ask QuantCode to analyze it.</p>
 					</div>
 				</div>
 				<div class="qg-code-step">
 					<span class="qg-code-step-num" aria-hidden="true">2</span>
 					<div class="qg-code-step-body">
-						<h3>Execute in isolated worktrees</h3>
-						<p>Run QuantCode on non-overlapping branches protected by automated review checks and signed test receipts.</p>
+						<h3>Get a grounded plan</h3>
+						<p>Review a step-by-step, read-only plan with the context it was based on.</p>
 					</div>
 				</div>
 				<div class="qg-code-step">
 					<span class="qg-code-step-num" aria-hidden="true">3</span>
 					<div class="qg-code-step-body">
-						<h3>Assign to QuantCode</h3>
-						<p>Add the QuantCode bot as a collaborator and click <strong>Assign to QuantCode</strong> on any open issue or PR; humans approve every merge.</p>
+						<h3>Keep humans in control</h3>
+						<p>Share the plan with your team; every code change and merge still needs human approval.</p>
 					</div>
 				</div>
 			</div>
-			<div class="qg-code-terminal">
-				<div class="qg-code-terminal-bar">
-					<span class="qg-code-terminal-label">{{svg "octicon-terminal" 14}}<span>Quickstart</span></span>
-					<span class="qg-code-terminal-meta">
-						<span class="qg-code-terminal-route">ai.quantrinity.in/v1</span>
-						<button type="button" class="qg-code-copy" aria-label="Copy QuantCode quickstart commands"><span class="qg-code-copy-label">Copy</span></button>
-					</span>
-				</div>
-				<pre class="qg-code-snippet" tabindex="0" role="region" aria-label="QuantCode quickstart"><code>export QUANTRINITY_API_KEY="qk_live_..."
-quanty setup</code></pre>
+			<div class="qg-code-terminal qg-code-cta-card">
+				{{if .IsSigned}}
+				<h3 class="qg-code-cta-card-title">QuantCode is ready</h3>
+				<p class="qg-code-cta-card-desc">Open the QuantCode panel to analyze an issue and review its plan.</p>
 				<div class="qg-code-actions">
 					<a class="ui primary button qg-code-cta-primary" href="{{AppSubUrl}}/quantcode">
 						{{svg "octicon-cpu" 16}}
-						<span>Open QuantCode panel</span>
-					</a>
-					<a class="ui button qg-code-cta-secondary" href="https://quanty.quantrinity.in" target="_blank" rel="noopener">
-						{{svg "octicon-key" 16}}
-						<span>Get Quanty API Key</span>
+						<span>Open QuantCode</span>
 					</a>
 				</div>
+				{{else}}
+				<h3 class="qg-code-cta-card-title">Ready to get started?</h3>
+				<p class="qg-code-cta-card-desc">QuantCode is available to signed-in team members and invited collaborators.</p>
+				<div class="qg-code-actions">
+					<a class="ui primary button qg-code-cta-primary" id="qg-open-quantcode" href="{{AppSubUrl}}/user/login?redirect_to=%2Fquantcode">
+						{{svg "octicon-lock" 16}}
+						<span>Sign in to use QuantCode</span>
+					</a>
+					<a class="ui button qg-code-cta-secondary" href="{{AppSubUrl}}/user/oauth2/QuantID" rel="nofollow">
+						<img class="qg-home-cta-icon" src="{{AssetUrlPrefix}}/img/quantid.svg" width="20" height="20" alt="" aria-hidden="true">
+						<span>Continue with QuantID</span>
+					</a>
+				</div>
+				{{end}}
 			</div>
 		</div>
 	</section>
